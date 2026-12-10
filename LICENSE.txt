@@ -1,0 +1,30 @@
+Worship Trax license: free for churches, no resale
+
+Copyright (c) 2026 the Worship Trax authors
+
+1. Free use for churches and ministries.
+   Any church, ministry or Christian organisation may download, install, use,
+   copy and share Worship Trax free of charge, on as many computers as it needs.
+
+2. No resale.
+   You may not sell Worship Trax, charge for access to it, or include it in a product
+   or service that is sold, without written permission from the authors. You may
+   not remove or change this license or the credits.
+
+3. Your music is your responsibility.
+   Worship Trax does not include songs. You are responsible for having the rights to
+   any recordings, backing tracks and stems you use with it, for example through a
+   CCLI license or with the owner's permission. Only share tracks in the shared
+   track library that are cleared for sharing between churches.
+
+4. No warranty.
+   Worship Trax is provided "as is", without warranty of any kind. The authors are not
+   liable for any claim, damages or other liability arising from its use.
+
+Third-party components keep their own licenses:
+- Electron (desktop app shell): MIT License
+- Signalsmith Stretch (key and tempo engine): MIT License
+- Kokoro guide voice clips: Apache License 2.0
+- Vosk speech recognition (vosk-browser) and its English model: Apache License 2.0
+- Anthropic TypeScript SDK (AI setlist helper): Apache License 2.0
+- Fonts Sora, Inter and JetBrains Mono: SIL Open Font License 1.1

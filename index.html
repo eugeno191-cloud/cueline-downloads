@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="app/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worship Trax downloads</title>
+<meta name="description" content="Worship Trax: free multitrack playback for church worship teams. Download for Mac or Windows, or use it in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#071a24;--bg2:#0b2a38;--card:rgba(255,255,255,.05);--line:rgba(160,220,240,.16);--fg:#e9f7fb;--muted:#8fb3c0;--accent:#38bdf8;--accent-2:#22d3ee;--ink:#02202c;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f7fb;--bg2:#e6eef8;--card:#fff;--line:#d6e0ec;--fg:#12203a;--muted:#5a6b85;--accent:#2563eb;--accent-2:#0ea5e9;--ink:#fff;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f7fb;--bg2:#e6eef8;--card:#fff;--line:#d6e0ec;--fg:#12203a;--muted:#5a6b85;--accent:#2563eb;--accent-2:#0ea5e9;--ink:#fff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--fg);background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),transparent),var(--bg);min-height:100vh}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 8px;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center}.logo svg{width:74%;height:74%;fill:var(--ink)}
+.name{font:700 22px Sora,sans-serif}
+h1{font:700 clamp(30px,6vw,48px)/1.1 Sora,sans-serif;margin:40px 0 12px;letter-spacing:-.02em}
+h2{font:600 22px Sora,sans-serif;margin:0 0 12px}
+.lead{font-size:19px;color:var(--muted);max-width:640px;margin:0 0 28px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:10px}
+.btn{display:flex;flex-direction:column;gap:2px;padding:18px 20px;border-radius:16px;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--line);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn b{font:600 18px Sora,sans-serif}
+.btn span{color:var(--muted);font-size:14px}
+.btn.main{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:var(--ink)}
+.btn.main span{color:var(--ink);opacity:.8}
+.ver{color:var(--muted);font-size:14px;margin:8px 0 48px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cols section{margin:0}
+ol,ul{margin:0;padding-left:20px}
+li{margin:4px 0}
+code{font-size:13.5px;background:rgba(127,127,127,.15);padding:2px 6px;border-radius:6px;word-break:break-all}
+.notes{white-space:pre-wrap;color:var(--muted);margin:0}
+footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><div class="name">Worship Trax</div></header>
+
+  <h1>Multitrack playback for worship teams</h1>
+  <p class="lead">Play stems, click and guide cues, jump between sections, change key and tempo live, and run your whole setlist, even by voice. MIDI, a setlist helper and Sunday mode built in. Free for churches.</p>
+
+  <div class="dl">
+    <a class="btn main" id="dlMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/latest/download/Worship-Trax-mac.dmg"><b>Download for Mac</b><span>Intel and Apple silicon</span></a>
+    <a class="btn" id="dlWin" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/latest/download/Worship-Trax-windows-setup.exe"><b>Download for Windows</b><span>Windows 10 and 11</span></a>
+    <a class="btn" href="./app/"><b>Open in your browser</b><span>Chrome or Edge recommended</span></a>
+  </div>
+  <p class="ver" id="ver">Latest version</p>
+
+  <div class="cols">
+    <section>
+      <h2>Installing on a Mac</h2>
+      <ol>
+        <li>Open the downloaded file and drag Worship Trax into Applications.</li>
+        <li>Open Worship Trax. macOS says it can't check the app.</li>
+        <li>Go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</li>
+      </ol>
+      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Worship Trax.app"</code></p>
+    </section>
+    <section>
+      <h2>Installing on Windows</h2>
+      <ol>
+        <li>Run the downloaded installer.</li>
+        <li>If Windows protected your PC appears, click <b>More info</b> → <b>Run anyway</b>.</li>
+        <li>Follow the steps and open Worship Trax from the Start menu.</li>
+      </ol>
+      <p>The warning appears because the app isn't sold through a store.</p>
+    </section>
+  </div>
+
+  <section style="margin-top:16px" id="libSec">
+    <h2>Shared track library</h2>
+    <p>Backing tracks and stems shared between our churches. Download a song's folder or zip, then add it in Worship Trax with <b>Add song</b>.</p>
+    <p><a id="libLink" href="#" target="_blank" rel="noopener">Open the track library</a></p>
+  </section>
+
+  <section>
+    <h2>Your music</h2>
+    <p>Worship Trax doesn't include songs. Use recordings and stems your church has the rights to, for example through your CCLI license or with the owner's permission.</p>
+  </section>
+
+  <section id="notesSec" hidden>
+    <h2>What's new</h2>
+    <p class="notes" id="notes"></p>
+  </section>
+
+  <section>
+    <h2>License and help</h2>
+    <p>Free for churches and ministries to use and share. Not for resale. <a href="./LICENSE.txt">Read the license</a>.</p>
+    <p>Found a problem or have an idea? <a href="https://github.com/eugeno191-cloud/cueline-downloads/issues">Tell us here</a>. All earlier versions are on the <a href="https://github.com/eugeno191-cloud/cueline-downloads/releases">releases page</a>.</p>
+  </section>
+
+  <footer>Worship Trax · Built with Electron and Signalsmith Stretch (MIT) · Guide voice: Kokoro · Voice cues: Vosk (Apache 2.0)</footer>
+</div>
+<script>
+const REPO='eugeno191-cloud/cueline-downloads';
+// Show the latest version and its notes.
+fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j)return;
+  const v=String(j.tag_name||'').replace(/^v/,''),d=j.published_at?new Date(j.published_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'';
+  document.getElementById('ver').textContent=`Version ${v}${d?' · '+d:''}`;
+  if(j.body){document.getElementById('notes').textContent=j.body;document.getElementById('notesSec').hidden=false}
+}).catch(()=>{});
+// Track library link, kept in library.json so it can change without a new release.
+fetch(`https://raw.githubusercontent.com/${REPO}/main/library.json`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{
+  if(c&&typeof c.link==='string'&&/^https:\/\//.test(c.link))document.getElementById('libLink').href=c.link;
+  else document.getElementById('libSec').hidden=true;
+}).catch(()=>{document.getElementById('libSec').hidden=true});
+// Put the right download first.
+if(/Windows/i.test(navigator.userAgent)){const w=document.getElementById('dlWin'),m=document.getElementById('dlMac');w.classList.add('main');m.classList.remove('main');w.parentNode.insertBefore(w,m)}
+</script>
+</body>
+</html>
