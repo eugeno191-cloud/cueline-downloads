@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <link rel="icon" href="app/favicon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Worship Trax downloads</title>
-<meta name="description" content="Worship Trax: free multitrack playback for church worship teams. Download for Mac or Windows, or use it in your browser.">
+<title>Cue Church Suite downloads</title>
+<meta name="description" content="Cue Church Suite: free apps for church production teams. Worship Trax for multitrack playback and Cue Lights for lighting. Download for Mac or Windows.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -38,14 +38,29 @@ li{margin:4px 0}
 code{font-size:13.5px;background:rgba(127,127,127,.15);padding:2px 6px;border-radius:6px;word-break:break-all}
 .notes{white-space:pre-wrap;color:var(--muted);margin:0}
 footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
+.apps{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 28px}
+.apps a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--fg);font-weight:600}
+.app{margin:0 0 56px;scroll-margin-top:16px}
+.apphead{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.apphead h2{font:700 28px Sora,sans-serif;margin:0}
+.applogo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2))}.applogo svg{width:72%;height:72%;fill:var(--ink)}
+.lights .applogo{background:linear-gradient(135deg,#ffb547,#ff6a3d)}
+.lights .btn.main{background:linear-gradient(135deg,#ffb547,#ff6a3d);color:#1a0e02}.lights .btn.main span{color:#1a0e02}
+.badge{font:600 12px Inter,sans-serif;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.btn.off{opacity:.55;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><div class="name">Worship Trax</div></header>
+  <header><div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><div class="name">Cue Church Suite</div></header>
 
-  <h1>Multitrack playback for worship teams</h1>
-  <p class="lead">Play stems, click and guide cues, jump between sections, change key and tempo live, and run your whole setlist, even by voice. MIDI, a setlist helper and Sunday mode built in. Free for churches.</p>
+  <h1>Free apps for church production teams</h1>
+  <p class="lead">Everything Sunday needs from the booth: multitrack playback and lighting that work together. Free for churches.</p>
+  <nav class="apps" aria-label="Apps"><a href="#trax">Worship Trax</a><a href="#lights">Cue Lights</a></nav>
+
+  <div class="app" id="trax">
+  <div class="apphead"><div class="applogo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><h2>Worship Trax</h2></div>
+  <p class="lead">Multitrack playback for worship teams. Play stems, click and guide cues, jump between sections, change key and tempo live, and run your whole setlist, even by voice. MIDI, a setlist helper and Sunday mode built in. Free for churches.</p>
 
   <div class="dl">
     <a class="btn main" id="dlMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/latest/download/Worship-Trax-mac.dmg"><b>Download for Mac</b><span>Intel and Apple silicon</span></a>
@@ -53,23 +68,34 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
     <a class="btn" href="./app/"><b>Open in your browser</b><span>Chrome or Edge recommended</span></a>
   </div>
   <p class="ver" id="ver">Latest version</p>
+  </div>
+
+  <div class="app lights" id="lights">
+  <div class="apphead"><div class="applogo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="26" r="13"/><path d="M38 40h24l14 44H24z" opacity=".55"/></svg></div><h2>Cue Lights</h2><span class="badge">Test build</span></div>
+  <p class="lead">Lighting made for volunteers. DMX and Bluetooth LED lights, looks for every part of the service, lights that react to the music, and lights that follow Worship Trax from another computer.</p>
+  <div class="dl">
+    <a class="btn main" id="clMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-lights/Cue-Lights-mac.dmg"><b>Download for Mac</b><span>Intel and Apple silicon</span></a>
+    <a class="btn" id="clWin" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-lights/Cue-Lights-windows-setup.exe"><b>Download for Windows</b><span>Windows 10 and 11</span></a>
+  </div>
+  <p class="ver" id="clVer">Test build</p>
+  </div>
 
   <div class="cols">
     <section>
       <h2>Installing on a Mac</h2>
       <ol>
-        <li>Open the downloaded file and drag Worship Trax into Applications.</li>
-        <li>Open Worship Trax. macOS says it can't check the app.</li>
+        <li>Open the downloaded file and drag the app into Applications.</li>
+        <li>Open it. macOS says it can't check the app.</li>
         <li>Go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</li>
       </ol>
-      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Worship Trax.app"</code></p>
+      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Worship Trax.app"</code><br>For Cue Lights, use <code>"/Applications/Cue Lights.app"</code> (test builds may still be named KEYLIGHTS.app).</p>
     </section>
     <section>
       <h2>Installing on Windows</h2>
       <ol>
         <li>Run the downloaded installer.</li>
         <li>If Windows protected your PC appears, click <b>More info</b> → <b>Run anyway</b>.</li>
-        <li>Follow the steps and open Worship Trax from the Start menu.</li>
+        <li>Follow the steps and open the app from the Start menu.</li>
       </ol>
       <p>The warning appears because the app isn't sold through a store.</p>
     </section>
@@ -97,7 +123,7 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
     <p>Found a problem or have an idea? <a href="https://github.com/eugeno191-cloud/cueline-downloads/issues">Tell us here</a>. All earlier versions are on the <a href="https://github.com/eugeno191-cloud/cueline-downloads/releases">releases page</a>.</p>
   </section>
 
-  <footer>Worship Trax · Built with Electron and Signalsmith Stretch (MIT) · Guide voice: Kokoro · Voice cues: Vosk (Apache 2.0)</footer>
+  <footer>Cue Church Suite · Worship Trax: Electron, Signalsmith Stretch (MIT), guide voice Kokoro, voice cues Vosk (Apache 2.0) · Cue Lights: Tauri, fixtures from Open Fixture Library (MIT) and QLC+ (Apache 2.0)</footer>
 </div>
 <script>
 const REPO='eugeno191-cloud/cueline-downloads';
@@ -113,8 +139,15 @@ fetch(`https://raw.githubusercontent.com/${REPO}/main/library.json`,{cache:'no-s
   if(c&&typeof c.link==='string'&&/^https:\/\//.test(c.link))document.getElementById('libLink').href=c.link;
   else document.getElementById('libSec').hidden=true;
 }).catch(()=>{document.getElementById('libSec').hidden=true});
+// Cue Lights test builds live under one release tag that each build replaces.
+fetch(`https://api.github.com/repos/${REPO}/releases/tags/cue-lights`).then(r=>r.ok?r.json():null).then(j=>{
+  const v=document.getElementById('clVer');
+  if(!j){for(const id of ['clMac','clWin']){const b=document.getElementById(id);b.classList.add('off');b.querySelector('span').textContent='Coming soon'}v.textContent='The first test build is on its way.';return}
+  const d=j.published_at?new Date(j.published_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'';
+  v.textContent=`${j.name||'Test build'}${d?' · '+d:''}`;
+}).catch(()=>{});
 // Put the right download first.
-if(/Windows/i.test(navigator.userAgent)){const w=document.getElementById('dlWin'),m=document.getElementById('dlMac');w.classList.add('main');m.classList.remove('main');w.parentNode.insertBefore(w,m)}
+if(/Windows/i.test(navigator.userAgent))for(const [w,m] of [['dlWin','dlMac'],['clWin','clMac']]){const a=document.getElementById(w),b=document.getElementById(m);a.classList.add('main');b.classList.remove('main');a.parentNode.insertBefore(a,b)}
 </script>
 </body>
 </html>
