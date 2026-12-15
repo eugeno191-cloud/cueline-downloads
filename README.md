@@ -12,7 +12,7 @@ Multitrack playback for worship teams.
 - Windows: [Cue-Tracks-windows-setup.exe](https://github.com/eugeno191-cloud/cueline-downloads/releases/latest/download/Cue-Tracks-windows-setup.exe)
 - In your browser: https://eugeno191-cloud.github.io/cueline-downloads/app/
 
-## Cue Lights (test build)
+## Cue Lights
 
 Lighting for volunteers: DMX and Bluetooth LED lights, and lights that follow Cue Tracks.
 
