@@ -46,6 +46,8 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
 .applogo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2))}.applogo svg{width:72%;height:72%;fill:var(--ink)}
 .lights .applogo{background:linear-gradient(135deg,#ffb547,#ff6a3d)}
 .lights .btn.main{background:linear-gradient(135deg,#ffb547,#ff6a3d);color:#1a0e02}.lights .btn.main span{color:#1a0e02}
+.live .applogo{background:linear-gradient(135deg,#ff5f7e,#b3245a)}
+.live .btn.main{background:linear-gradient(135deg,#ff5f7e,#b3245a);color:#fff}.live .btn.main span{color:#fde8ee}
 .inventory .applogo{background:linear-gradient(135deg,#6f9bff,#2b4c9b)}
 .inventory .btn.main{background:linear-gradient(135deg,#6f9bff,#2b4c9b);color:#fff}.inventory .btn.main span{color:#e8eefb}
 .badge{font:600 12px Inter,sans-serif;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
@@ -57,8 +59,8 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
   <header><div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><div class="name">Cue Church Suite</div></header>
 
   <h1>Free apps for church production teams</h1>
-  <p class="lead">Everything Sunday needs from the booth: multitrack playback and lighting that work together, plus an easy way to keep track of every branch's equipment. Free for churches.</p>
-  <nav class="apps" aria-label="Apps"><a href="#tracks">Cue Tracks</a><a href="#lights">Cue Lights</a><a href="#inventory">Cue Inventory</a></nav>
+  <p class="lead">Everything Sunday needs from the booth: multitrack playback, lighting and live video that work together, plus an easy way to keep track of every branch's equipment. Free for churches.</p>
+  <nav class="apps" aria-label="Apps"><a href="#tracks">Cue Tracks</a><a href="#lights">Cue Lights</a><a href="#live">Cue Live</a><a href="#inventory">Cue Inventory</a></nav>
 
   <div class="app" id="tracks">
   <div class="apphead"><div class="applogo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="58" height="11" rx="5.5"/><rect x="26" y="35" width="62" height="11" rx="5.5"/><rect x="12" y="52" width="42" height="11" rx="5.5"/><circle cx="66" cy="57.5" r="5.5"/><rect x="32" y="69" width="56" height="11" rx="5.5"/></svg></div><h2>Cue Tracks</h2></div>
@@ -82,6 +84,15 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
   <p class="ver" id="clVer">Latest version</p>
   </div>
 
+  <div class="app live" id="live">
+  <div class="apphead"><div class="applogo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="28" width="54" height="44" rx="9"/><path d="M70 42l20-12v40L70 58z"/></svg></div><h2>Cue Live</h2><span class="badge">New</span></div>
+  <p class="lead">Live video made for volunteers. Run a Blackmagic ATEM switcher and PTZ cameras from one screen, with saved camera shots, audio faders, bumper videos from FreeShow and Elgato Stream Deck support. For Mac.</p>
+  <div class="dl">
+    <a class="btn main" id="lvMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-live/Cue-Live-mac.zip"><b>Download for Mac</b><span>Intel and Apple silicon, macOS 14 or newer</span></a>
+  </div>
+  <p class="ver" id="lvVer">Latest version</p>
+  </div>
+
   <div class="app inventory" id="inventory">
   <div class="apphead"><div class="applogo"><svg viewBox="0 0 100 100" aria-hidden="true" style="fill:#fff"><rect x="50" y="20" width="38" height="11" rx="5.5"/><rect x="58" y="44" width="30" height="11" rx="5.5"/><rect x="50" y="68" width="38" height="11" rx="5.5"/><path d="M30 14h8v52a14 12 0 1 1-8-11z"/><path d="M34 14c8 6 16 8 12 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><h2>Cue Inventory</h2><span class="badge">Web app</span></div>
   <p class="lead">Equipment tracking for every branch. List your branch's gear with photos, see how long you've had it, request new or replacement equipment, and follow each request until it arrives. Works on phones, tablets and computers, and installs like an app with its own icon. No app store needed.</p>
@@ -96,11 +107,11 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
     <section>
       <h2>Installing on a Mac</h2>
       <ol>
-        <li>Open the downloaded file and drag the app into Applications.</li>
+        <li>Open the downloaded file and drag the app into Applications. For Cue Live, double-click the zip first to unpack it.</li>
         <li>Open it. macOS says it can't check the app.</li>
         <li>Go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</li>
       </ol>
-      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Cue Tracks.app"</code><br>For Cue Lights, use <code>"/Applications/Cue Lights.app"</code>.</p>
+      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Cue Tracks.app"</code><br>For Cue Lights, use <code>"/Applications/Cue Lights.app"</code>, and for Cue Live, <code>"/Applications/Cue Live.app"</code>.</p>
     </section>
     <section>
       <h2>Installing on Windows</h2>
@@ -135,7 +146,7 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
     <p>Found a problem or have an idea? <a href="https://github.com/eugeno191-cloud/cueline-downloads/issues">Tell us here</a>. All earlier versions are on the <a href="https://github.com/eugeno191-cloud/cueline-downloads/releases">releases page</a>.</p>
   </section>
 
-  <footer>Cue Church Suite · Cue Tracks: Electron, Signalsmith Stretch (MIT), guide voice Kokoro, voice cues Vosk (Apache 2.0) · Cue Lights: Tauri, fixtures from Open Fixture Library (MIT) and QLC+ (Apache 2.0)</footer>
+  <footer>Cue Church Suite · Cue Tracks: Electron, Signalsmith Stretch (MIT), guide voice Kokoro, voice cues Vosk (Apache 2.0) · Cue Lights: Tauri, fixtures from Open Fixture Library (MIT) and QLC+ (Apache 2.0) · Cue Live: a modified version of <a href="https://github.com/Churchfront/churchfront-video">Churchfront Video</a> (Apache 2.0), not affiliated with Churchfront LLC, <a href="https://github.com/eugeno191-cloud/churchfront-video/tree/cue-live">source code</a></footer>
 </div>
 <script>
 const REPO='eugeno191-cloud/cueline-downloads';
@@ -157,6 +168,13 @@ fetch(`https://api.github.com/repos/${REPO}/releases/tags/cue-lights`).then(r=>r
   if(!j){for(const id of ['clMac','clWin']){const b=document.getElementById(id);b.classList.add('off');b.querySelector('span').textContent='Coming soon'}v.textContent='Cue Lights is on its way.';return}
   const d=j.published_at?new Date(j.published_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'';
   v.textContent=`${(j.name||'Latest version').replace(/test build/i,'').trim()||'Latest version'}${d?' · '+d:''}`;
+}).catch(()=>{});
+// Cue Live releases live under one tag that each new version replaces.
+fetch(`https://api.github.com/repos/${REPO}/releases/tags/cue-live`).then(r=>r.ok?r.json():null).then(j=>{
+  const v=document.getElementById('lvVer');
+  if(!j){const b=document.getElementById('lvMac');b.classList.add('off');b.querySelector('span').textContent='Coming soon';v.textContent='Cue Live is on its way.';return}
+  const d=j.published_at?new Date(j.published_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'';
+  v.textContent=`${j.name||'Latest version'}${d?' · '+d:''}`;
 }).catch(()=>{});
 // Put the right download first.
 if(/Windows/i.test(navigator.userAgent))for(const [w,m] of [['dlWin','dlMac'],['clWin','clMac']]){const a=document.getElementById(w),b=document.getElementById(m);a.classList.add('main');b.classList.remove('main');a.parentNode.insertBefore(a,b)}
