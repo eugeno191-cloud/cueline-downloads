@@ -2826,7 +2826,7 @@ $('#impClose').onclick=()=>{try{$('#impDlg').close()}catch(e){$('#impDlg').remov
 /* Download a song from the shared track library (desktop app) and add it. It goes into its place in the open setlist. */
 async function fetchFromLibrary(t,say){
   await loadLibList(false);if(!LIBX.songs)throw new Error('Couldn’t load the shared track library.');
-  const k=normTitle(t),x=LIBX.songs.find(q=>normTitle(q.title)===k);if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
+  const x=CueLibrary.findSong(LIBX.songs,t);if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
   say('downloading…');const off=DESK.onLibraryProgress(p=>{if(p.total)say(`downloading ${Math.min(99,Math.floor(p.got/p.total*100))}%`)});
   let r;try{r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId})}finally{off()}
   if(!r||!r.ok)throw new Error(`Couldn’t download “${t}”. Try again, or add it with + Add song.`);

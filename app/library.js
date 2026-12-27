@@ -199,6 +199,100 @@ function createLibrary({ fetch, visit }) {
   return { list, download };
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { createLibrary, isSharePoint, shareId };
-else window.CueLibrary = { createLibrary, isSharePoint, shareId };
+// Duplicate copies were cleared out of the library in December 2026. Setlists saved before that still ask for the
+// old names, so each one leads to the copy of the same recording that was kept: [old name, name now].
+// ZIPs named after the loose file inside them ("All Around.mp3.zip") need no entry; findSong handles those.
+const RENAMED = [
+  ['Above All - FLM', 'Above all (New) - Don moen'],
+  ['Above All.mp3', 'Above all (New) - Don moen'],
+  ['Ancient of Days.mp3', 'Ancient of Days (New) - FLM'],
+  ['Awesome In This Place.mp3', 'Awesome in this Place (New) - FLM'],
+  ['Be magnified (2nd Version) - FLM', 'Be Magnified (New) - FLM'],
+  ['Be Magnified.mp3', 'Be Magnified (New) - FLM'],
+  ['Calling out to you.mp3', 'Calling out to You - FLM'],
+  ['Close To You - Clint Brown (F to F#).mp3', 'Close to you (F major to F-) - Clint Brown'],
+  ['Come Let us worship - FLC', 'Come Let us Worship and Bow Down (New) - Clint Brown'],
+  ['COME LET US WORSHIP.m4a', 'Come Let us Worship and Bow Down (New) - Clint Brown'],
+  ['Eagles Wings - FLC', 'Eagles Wings - Hillsong United'],
+  ['EAGLES WINGS .m4a', 'Eagles Wings - Hillsong United'],
+  ['Echo Israel\'s version.mp3', 'Echo (New) - Israel Houghton'],
+  ['Endless Praise - Plamnetshakers', 'Endless Praise (New Bckgs) - Planetshakers'],
+  ['Endless Praise-D-with Background Vocals.m4a', 'Endless Praise (New Bckgs) - Planetshakers'],
+  ['Everything (New) - FLM', 'Everything - FLC'],
+  ['Everything.mstrdtrk.mp3', 'Everything - FLC'],
+  ['Fall Like Rain Stems Eb 140 bpm', 'Fall Like Rain - Passion'],
+  ['Falling in love with you instrumental track.m4a', 'Falling in Love (New) - Aida'],
+  ['Firm Foundation (He Won\'t)-Bb-with Background Vocals.m4a', 'Firm Foundation (New BCG Vocals) - Cody Carnes'],
+  ['Give me Faith (stems)', 'Give Me Faith - Elevation Worship'],
+  ['God With Us.mp3', 'God with us - FLC'],
+  ['Hallowed be Your name instrumental track.m4a', 'Hallowed be your name - FLC'],
+  ['He turned my mourning into dancing .mp3', 'Turned my mourning A'],
+  ['Here We Are.m4a', 'Here we are - FLC'],
+  ['Holy Ground MTX', 'Holy Ground - Citi Harvest Church'],
+  ['Holy Ground MTX 2', 'Holy Ground - Citi Harvest Church'],
+  ['I Fix My Eyes on You.m4a', 'I Fix my eyes on you - FLC'],
+  ['I Know Who I Am.mp3', 'I know who I am (New) - FLM'],
+  ['I Will Exalt You-B-with Background Vocals.m4a', 'I will Exalt you (New BGVS) - Hillsong United'],
+  ['I\'ve Found It', 'I\'ve Found it - Living Water\'s Singers'],
+  ['In Jesus Name - ShemenMusic.mp3', 'God is fighting for us - Israel Houghton'],
+  ['In Your Presence_He is Able.mp3', 'In your presence - FLC'],
+  ['Jesus I love you - UPDATED VERSION.mp3', 'Jesus I Love You (New) - FLM'],
+  ['Jesus Lover of my Soul - FLM', 'Jesus Lover of my soul - FLC'],
+  ['Jesus Lover Of My Soul instrumental track.mp3', 'Jesus Lover of my soul - FLC'],
+  ['Jesus your name power (New) .mp3', 'Jesus your name is power - FLC'],
+  ['Let your Glory fill this house (New) - FLM', 'Let your Glory Fill this House - FLC'],
+  ['Let Your Glory Fill This House Final.mp3', 'Let your Glory Fill this House - FLC'],
+  ['Lift him up.mp3', 'Lift Him Up - FLC'],
+  ['Like Eagles - FLM', 'Like Eagles - FLC'],
+  ['Like Eagles .mp3', 'Like Eagles - FLC'],
+  ['Look My Way .mp3', 'Look my way - QFC'],
+  ['Lord I thrist for You.mp3', 'Lord I thirst for you (mod F to Bb) - FLC'],
+  ['Love came down - FLM', 'Love came down - FLC'],
+  ['Love Came Down.mp3', 'Love came down - FLC'],
+  ['Never Gonna Stop.mp3', 'Never gonna stop - FLC'],
+  ['O Come EWmmanuel', 'O Come Emmanuel (F Minor) - Simon Khorolsky'],
+  ['Only a God like you - FLM', 'Only a God like you - FLC'],
+  ['ONLY A GOD LIKE YOU.m4a', 'Only a God like you - FLC'],
+  ['Our God - Chris Tomlin', 'Our God is greater (New) - Chris Tomlin'],
+  ['Our God is Greater.mp3', 'Our God is greater (New) - Chris Tomlin'],
+  ['Pour My Love on you stems', 'Pour my love on you (Stems) - Victory Church'],
+  ['Psalm 126 - FLM (2)', 'Psalm 126 - FLM'],
+  ['Psalm 126 - FLM (3)', 'Psalm 126 - FLM'],
+  ['Psalm 126.mp3', 'Psalm 126 - FLM'],
+  ['Righteousness, Peace and Joy.m4a', 'Righteousness, Peace, and Joy - FLM'],
+  ['ShemenMUSIC - I See The Light - 01 I See The Light (Full Instrumental Track).mp3', '01 I See the Light'],
+  ['Show me your way instrumental track.mp3', 'Show me your way'],
+  ['Sing Out Final Version.mp3', 'Sing out - FLC'],
+  ['Stay William Mcdowell', 'Stay - William McDowell'],
+  ['Te Amo - FLC', 'Te Amo (New - Minor Key) - Israel Houghton'],
+  ['Te_amo.mp3', 'Te Amo (New - Minor Key) - Israel Houghton'],
+  ['Test - FLM', 'Reasonable service (minor) - FLM'],
+  ['The Lord Thy God (Full track)', 'The Lord thy God (Solo song) - FLM'],
+  ['The Lord thy God - start from verse.mp3', 'The Lord thy God (Worship) - FLM'],
+  ['The more I seek you - FLM (2)', 'The more I seek you (New w-Drums) - Kari Jobe'],
+  ['The more I seek you - UPDATED VERSION 2.mp3', 'The more I seek you (New w-Drums) - Kari Jobe'],
+  ['The more I seek you - UPDATED VERSION.mp3', 'The more I seek you (New w-Drums) - Kari Jobe'],
+  ['The More I seek you.mp3', 'The more I seek you - FLM'],
+  ['The Steadfast Love As We Gather instrumental track 2.mp3', 'Steadfast Love-As we Gather - FL'],
+  ['The Steadfast Love As We Gather instrumental track.m4a', 'Steadfast Love-As we Gather - FL'],
+  ['The Steadfast Love As We Gather instrumental track.mp3', 'Steadfast Love-As we Gather - FL'],
+  ['This is How I praise.m4a', 'How I Praise (Minor - New) - Planetshakers'],
+  ['This is How I praise.mp3', 'How I Praise (Minor - New) - Planetshakers'],
+  ['We are one body in Christ instrumental.mp3', 'Though We Are Many'],
+  ['Worthy is the Lamb (New) - FLM', 'worthy is the lamb (major Eb) - Hillsong Worship'],
+  ['Worthy Is The Lamb instrumental track_New.mp3', 'worthy is the lamb (major Eb) - Hillsong Worship'],
+  ['Worthy-Eb-with Background Vocals.m4a', 'Worthy is your Name (New w- Vocals) - Elevation Worship'],
+];
+const plain = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); // same as normTitle in index.html
+const renamed = new Map(RENAMED.map(([old, now]) => [plain(old), plain(now)]));
+
+// Finds a song in the list by its title, or by a name it had before the library was tidied up.
+function findSong(songs, title) {
+  const by = (k) => k && songs.find((s) => plain(s.title) === k);
+  return by(plain(title)) || by(renamed.get(plain(title))) || (AUDIO.test(title) && by(plain(title.replace(AUDIO, '')))) || null;
+}
+
+const api = { createLibrary, isSharePoint, shareId, findSong };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else window.CueLibrary = api;
 })();
