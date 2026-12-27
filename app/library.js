@@ -9,12 +9,14 @@
 // - a folder whose audio is all in sub-folders named like parts ("Stems", "Click", "Multitracks 48k"…) is one
 //   song too; folders with no audio (charts, lyrics) don't count;
 // - the top folder of the library is never a song: everything inside it is listed;
+// - an audio file sitting loose in the top folder is one song with a single track, listed under "Single tracks";
 // - any other folder is a category (for example "Christmas"), and the songs inside it are listed under it,
 //   up to 5 folders deep. Shortcuts to folders are followed.
 
 (function () {
 const AUDIO = /\.(wav|wave|mp3|m4a|aac|flac|ogg|oga|opus|aif|aiff|caf|webm)$/i;
 const ZIP = /\.zip$/i;
+const LOOSE = 'Single tracks'; // the heading for loose audio files; they come last in the list
 const INFO = /\.worshiptrax\.json$/i; // saved song info (markers, timing, mix) that travels with the stems
 const JUNK = /^(\.|__MACOSX$)/;
 // Sub-folder names that hold a song's parts rather than separate songs: "Stems", "Click", "Multitracks 48k", "WAV (24 bit)"…
@@ -104,6 +106,7 @@ function createLibrary({ fetch, visit }) {
     if (!top && kids.some((k) => k.file && AUDIO.test(k.name))) return { song: true };
     const songs = [];
     zips(kids, '', songs);
+    if (top) loose(kids, songs);
     const subs = depth < MAX_DEPTH ? kids.filter((k) => k.folder) : [];
     const res = await Promise.all(subs.map(async (s) => ({ s, r: await classify(s, depth + 1) })));
     const full = res.filter(({ r }) => r.song || r.songs.length);
@@ -116,12 +119,24 @@ function createLibrary({ fetch, visit }) {
     }
     return { song: false, songs };
   }
+  // Song info saved next to a ZIP or a loose audio file, named after its title.
+  function infoFor(items, title) {
+    const info = items.find((k) => k.file && k.name.toLowerCase() === (title + '.worshiptrax.json').toLowerCase());
+    return info ? { infoId: info.id, infoDriveId: driveOf(info) } : {};
+  }
+  function loose(items, songs) {
+    const infos = items.filter((k) => INFO.test(k.name)); // looked through once per song, so keep it short
+    for (const it of items) {
+      if (!it.file || !AUDIO.test(it.name)) continue;
+      const title = it.name.replace(AUDIO, '').trim() || it.name;
+      songs.push({ kind: 'file', ext: it.name.match(AUDIO)[1].toLowerCase(), id: it.id, driveId: driveOf(it), title, cat: LOOSE, size: it.size || 0, ...infoFor(infos, title) });
+    }
+  }
   function zips(items, cat, songs) {
     for (const it of items) {
       if (it.file && ZIP.test(it.name)) {
         const title = it.name.replace(ZIP, '');
-        const info = items.find((k) => k.file && k.name.toLowerCase() === (title + '.worshiptrax.json').toLowerCase()); // song info saved next to the ZIP
-        songs.push({ kind: 'zip', id: it.id, driveId: driveOf(it), title, cat, size: it.size || 0, ...(info ? { infoId: info.id, infoDriveId: driveOf(info) } : {}) });
+        songs.push({ kind: 'zip', id: it.id, driveId: driveOf(it), title, cat, size: it.size || 0, ...infoFor(items, title) });
       }
     }
   }
@@ -130,7 +145,9 @@ function createLibrary({ fetch, visit }) {
     await connect(link);
     const root = await classify({ id: site.rootId, parentReference: { driveId: site.driveId } }, 0);
     const songs = root.songs;
-    songs.sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || a.title.localeCompare(b.title, undefined, { numeric: true }));
+    // Loose files often start with an album track number ("08 All About You"); sort those by name, not number.
+    const by = (x) => (x.kind === 'file' ? x.title.replace(/^\d\d (?=\S)/, '') : x.title);
+    songs.sort((a, b) => (a.kind === 'file') - (b.kind === 'file') || (a.cat || '').localeCompare(b.cat || '') || by(a).localeCompare(by(b), undefined, { numeric: true }));
     return { name: site.name, songs };
   }
 
@@ -146,13 +163,15 @@ function createLibrary({ fetch, visit }) {
   async function download(song, onProgress) {
     if (song && typeof song.link === 'string' && (!site || site.link !== song.link)) await connect(song.link);
     if (!site) { const e = new Error('List the library first'); e.code = 'state'; throw e; }
-    if (!song || !SAFE_ID.test(song.id) || !SAFE_ID.test(song.driveId) || !['zip', 'folder'].includes(song.kind)) {
+    if (!song || !SAFE_ID.test(song.id) || !SAFE_ID.test(song.driveId) || !['zip', 'folder', 'file'].includes(song.kind)
+      || (song.kind === 'file' && !AUDIO.test('.' + song.ext))) {
       const e = new Error('Unknown song'); e.code = 'song'; throw e;
     }
     const title = String(song.title || 'Song').slice(0, 200);
     const files = [];
-    if (song.kind === 'zip') {
-      files.push({ id: song.id, driveId: song.driveId, name: title + '.zip', path: title + '.zip', size: +song.size || 0 });
+    if (song.kind !== 'folder') {
+      const name = `${title}.${song.kind === 'zip' ? 'zip' : song.ext}`;
+      files.push({ id: song.id, driveId: song.driveId, name, path: name, size: +song.size || 0 });
       if (SAFE_ID.test(song.infoId || '') && SAFE_ID.test(song.infoDriveId || '')) files.push({ id: song.infoId, driveId: song.infoDriveId, name: title + '.worshiptrax.json', path: title + '.worshiptrax.json', size: 0 });
     }
     else await collect(song.driveId, song.id, title, 0, files);

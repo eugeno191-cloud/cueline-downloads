@@ -2828,7 +2828,7 @@ async function fetchFromLibrary(t,say){
   await loadLibList(false);if(!LIBX.songs)throw new Error('Couldn’t load the shared track library.');
   const k=normTitle(t),x=LIBX.songs.find(q=>normTitle(q.title)===k);if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
   say('downloading…');const off=DESK.onLibraryProgress(p=>{if(p.total)say(`downloading ${Math.min(99,Math.floor(p.got/p.total*100))}%`)});
-  let r;try{r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId})}finally{off()}
+  let r;try{r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId})}finally{off()}
   if(!r||!r.ok)throw new Error(`Couldn’t download “${t}”. Try again, or add it with + Add song.`);
   let files=r.files.map(f=>{const file=new File([f.data],f.name);file.zipPath=f.path;return file}),out=[];
   for(const f of files){if(/\.zip$/i.test(f.name))out.push(...await unzip(f));else out.push(f)}
@@ -3611,7 +3611,7 @@ function deskUI(){$('#libBrowse').hidden=false;$('#libHow').hidden=true;$('#libN
 if(DESK)deskUI();
 // The song list is kept on this computer, so it shows (and can be searched) the moment the window opens.
 // It is refreshed quietly in the background when the app starts and when it's more than 10 minutes old.
-const LIB_CACHE='cueline-lib-songs',LIB_FORMAT=2,LIB_STALE=10*60e3; // LIB_FORMAT changes when the way songs are found changes
+const LIB_CACHE='cueline-lib-songs',LIB_FORMAT=3,LIB_STALE=10*60e3; // LIB_FORMAT changes when the way songs are found changes
 function saveLibCache(){try{localStorage.setItem(LIB_CACHE,JSON.stringify({v:LIB_FORMAT,link:LIBRARY.link,at:LIBX.at,songs:LIBX.songs}))}catch(_){}}
 function readLibCache(){try{const c=JSON.parse(localStorage.getItem(LIB_CACHE)||'null');
   if(c&&c.v===LIB_FORMAT&&c.link===LIBRARY.link&&Array.isArray(c.songs)){LIBX.songs=c.songs;LIBX.at=+c.at||0}}catch(_){}}
@@ -3643,7 +3643,7 @@ function renderLibList(){
   let html='',cat=null;
   for(const x of list){if((x.cat||'')!==cat){cat=x.cat||'';if(cat)html+=`<li class="cat">${esc(cat)}</li>`}
     const busy=LIBX.busy===x.i;
-    html+=`<li><span class="lt"><b title="${esc(x.title)}">${esc(x.title)}</b><small>${x.kind==='zip'?'ZIP':'Stems'}${x.size?' · '+fmtMB(x.size):''}</small></span>${have.has(x.title.toLowerCase())?'<span class="have">In your library</span>':''}<button class="btn mini primary" type="button" data-lib="${x.i}" ${LIBX.busy!=null?'disabled':''}>${busy?'…':'Add'}</button></li>`}
+    html+=`<li><span class="lt"><b title="${esc(x.title)}">${esc(x.title)}</b><small>${x.kind==='zip'?'ZIP':x.kind==='file'?esc(String(x.ext||'').toUpperCase()):'Stems'}${x.size?' · '+fmtMB(x.size):''}</small></span>${have.has(x.title.toLowerCase())?'<span class="have">In your library</span>':''}<button class="btn mini primary" type="button" data-lib="${x.i}" ${LIBX.busy!=null?'disabled':''}>${busy?'…':'Add'}</button></li>`}
   ul.innerHTML=html||(LIBX.songs&&LIBX.songs.length?'<li><span class="lt"><small>No songs match.</small></span></li>':'');
   ul.hidden=!html&&!(LIBX.songs&&LIBX.songs.length)}
 $('#libSearch').addEventListener('input',renderLibList);
@@ -3653,7 +3653,7 @@ $('#libList').addEventListener('click',async e=>{const b=e.target.closest('[data
   const idx=LIBX.busy,btn=()=>$(`#libList [data-lib="${idx}"]`);
   const off=DESK.onLibraryProgress(p=>{const el=btn();if(el&&p.total)el.textContent=Math.min(99,Math.floor(p.got/p.total*100))+'%'});
   $('#libState').textContent=`Downloading “${x.title}”…`;
-  try{const r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId});
+  try{const r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId});
     if(!r||!r.ok){$('#libState').textContent=r&&r.reason==='empty'?`“${x.title}” has no audio files.`:r&&r.reason==='size'?`“${x.title}” is too large to download here.`:`Couldn’t download “${x.title}”. Try again, or use Open in browser.`;return}
     $('#libState').textContent='';
     const files=r.files.map(f=>{const file=new File([f.data],f.name);file.zipPath=f.path;return file});
@@ -3672,11 +3672,16 @@ $('#openAdd').onclick=openAdd;$('#addClose').onclick=()=>{try{$('#addDlg').close
     const items=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
     if(!items.length){takeFiles([...e.dataTransfer.files],null);return}
     const out=[];let title=null;for(const it of items){if(it.isDirectory&&!title)title=it.name;await readEntry(it,out)}takeFiles(out,title)});}
+/* Some ".mp3" files are really M4A or WAV audio with an MP3 (ID3) tag stuck on the front, which browsers can't read.
+   Returns the audio without that tag, or null when there is no tag. */
+function untag(ab){const b=new Uint8Array(ab);if(b.length<20||b[0]!==0x49||b[1]!==0x44||b[2]!==0x33)return null;
+  const n=10+((b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|b[9]&127);return n<b.length?ab.slice(n):null}
 function makeJob(files,title,info){const job={files,title,info:info||null};
   job.promise=(async()=>{const oc=new OfflineAudioContext(2,1,44100),tracks=[],bytes=[];
     const names=stemNames(files);
-    await Promise.all(files.map(async(f,i)=>{const ab=await f.arrayBuffer();bytes[i]=ab.slice(0);const buf=await oc.decodeAudioData(ab);const name=names[i];
-      tracks[i]={name,file:f.name,color:TRACK_COLORS[i%TRACK_COLORS.length],vol:.8,buffer:buf,orig:buf,pan:0,mute:false,solo:false,route:/click|guide|cue/i.test(name)?'cue':'music'}}));
+    await Promise.all(files.map(async(f,i)=>{const ab=await f.arrayBuffer();bytes[i]=ab.slice(0);let buf;const name=names[i];
+      try{buf=await oc.decodeAudioData(ab)}catch(e){const t=untag(bytes[i]);if(!t)throw e;bytes[i]=t;buf=await oc.decodeAudioData(t.slice(0))}
+      tracks[i]={name,file:f.name,color:TRACK_COLORS[i%TRACK_COLORS.length],vol:.8,buffer:buf,orig:buf,pan:0,mute:false,solo:false,route:files.length>1&&/click|guide|cue/i.test(name)?'cue':'music'}})); // a single file is the whole song, even if it's called "Rescue"
     return{tracks,bytes}})();
   return job}
 async function startImport(files,title,info){
