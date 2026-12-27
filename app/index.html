@@ -1383,8 +1383,27 @@ function ensureAudio(){
     padMaster=ctx.createGain();padMaster.gain.value=Math.pow(+$('#padVol').value,2)*.9;padMaster.connect(musicPan);padMotionSetup();
     applyOutput();applyCue();
     try{const o=JSON.parse(localStorage.getItem('cueline-out')||'null');if(o&&o.dev&&ctx.setSinkId)ctx.setSinkId(o.dev).then(()=>{$('#outDev').value=o.dev;applyOutput()}).catch(()=>{})}catch(e){}}
-  if(ctx.state==='suspended')ctx.resume();
+  soundOn();
+  if(ctx.state!=='running')ctx.resume().catch(()=>{}); // iPhones also use 'interrupted', after a call or a locked screen
 }
+/* iPhones and iPads treat a web page's sound like a ringtone, so the silent switch mutes the tracks (but not an
+   <audio> element, which is why the pad could be heard and brought the tracks back with it). Asking for 'playback' makes
+   it count as music. That setting ends a live microphone, so it goes back to 'auto' while one is open. */
+let micUse=0,quietEl=null;
+function soundOn(){
+  if(navigator.audioSession){try{const t=micUse?'auto':'playback';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}return}
+  if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+  if(!quietEl){ // before iOS 17 there is no such setting: a silent looping <audio> does the same job
+    const n=8000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,x)=>{for(let i=0;i<x.length;i++)b[o+i]=x.charCodeAt(i)};
+    w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+    quietEl=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));quietEl.loop=true}
+  if(quietEl.paused)quietEl.play().catch(()=>{});
+}
+async function openMic(c){micUse++;soundOn();try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){micUse--;soundOn();throw e}}
+function closeMic(st){if(!st)return;st.getTracks().forEach(t=>t.stop());micUse=Math.max(0,micUse-1);soundOn()}
+/* After time in the background an iPhone can say the audio is running while its clock stands still. Off and on again frees it. */
+function unstick(){const c=ctx,t=c.currentTime;setTimeout(()=>{if(T.playing&&c.currentTime===t)c.suspend().then(()=>c.resume()).catch(()=>{})},500)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctx&&T.playing){ensureAudio();unstick()}});
 const multiOK=()=>!!ctx&&ctx.destination.maxChannelCount>=4;
 /* Routing. Main = front of house (the music). IEM = in-ear monitors (click, guide and any stem set to IEM). */
 const chans=()=>ctx?ctx.destination.maxChannelCount:2;
@@ -1526,7 +1545,7 @@ function play(){
     status('Starting the key and tempo engine…');ensureLive(song).then(()=>{if(songs[cur]===song&&!T.playing){status('');play()}}).catch(e=>status(stretchErr(e)));return}
   song.liveMode=needsLive(song)&&usingLiveReady(song);
   const ci=S.countIn?barDur(song):0,t0=ctx.currentTime+(song.liveMode?LIVE_LEAD:.04);let off=curPos();if(off>=pdur(song)-.05){T.step=-1;off=startPos(song)}
-  T.step=stepAt(steps(song),off,T.step);midiStart(t0);T.maps=[{t:t0+ci,pos:off}];T.clickHorizon=t0;T.active=startVoice(t0+ci,off);T.pending=null;T.lastP=off-ci-.01;T.ciEnd=ci?off:null;T.playing=true;
+  T.step=stepAt(steps(song),off,T.step);midiStart(t0);T.maps=[{t:t0+ci,pos:off}];T.clickHorizon=t0;T.active=startVoice(t0+ci,off);T.pending=null;T.lastP=off-ci-.01;T.ciEnd=ci?off:null;T.playing=true;unstick();
   startTimer();tick();ui();klTransport();
   if(canLive()&&!song.live)setTimeout(()=>{if(songs[cur]===song&&song.ready&&!song.live)ensureLive(song).catch(()=>{})},1500);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{})}catch(e){}
@@ -1702,9 +1721,9 @@ function vmsg(t){$('#vdMsg').textContent=t||''}
 $('#voiceOpen').onclick=()=>{vmsg(canRecord()?'':'Recording isn’t available in this view. Load files instead, or use the desktop app.');renderVoiceList();
   try{$('#voiceDlg').showModal()}catch(e){$('#voiceDlg').setAttribute('open','')}};
 function closeVoice(){if(recState)try{recState.mr.stop()}catch(e){}
-  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{$('#voiceDlg').close()}catch(e){$('#voiceDlg').removeAttribute('open')}}
+  if(micStream){closeMic(micStream);micStream=null}try{$('#voiceDlg').close()}catch(e){$('#voiceDlg').removeAttribute('open')}}
 $('#vdDone').onclick=closeVoice;
-$('#voiceDlg').addEventListener('close',()=>{if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}});
+$('#voiceDlg').addEventListener('close',()=>{if(micStream){closeMic(micStream);micStream=null}});
 $('#vdLoad').onclick=()=>$('#vdFiles').click();
 $('#vdFiles').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';let ok=0;const skipped=[];
@@ -1725,7 +1744,7 @@ $('#vdList').addEventListener('click',async e=>{
   else if(a==='del'){delete VB.custom[k];delete customBytes[k];if(DB.db)DB.put('meta',customBytes,'voice-custom').catch(()=>{});renderVoiceList()}
   else if(a==='rec'){
     if(recState){const same=recState.k===k;recState.mr.stop();if(same)return}
-    try{micStream=micStream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
+    try{micStream=micStream||await openMic({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
     catch(err){vmsg('The microphone could not be opened. Allow microphone access for this app, or load files instead.');return}
     const chunks=[],mr=new MediaRecorder(micStream),st={k,mr};recState=st;
     mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};
@@ -3191,7 +3210,7 @@ async function vcStart(){
     try{const r=await fetch('models/vosk-en.tar.gz',{method:'HEAD'});if(!r.ok)throw new Error('nomodel')}catch(e){throw new Error('nomodel')}
     await loadScript('vendor/vosk.js');
     if(!VC.model){vcUI('Loading the speech model…');VC.model=await Vosk.createModel(new URL('models/vosk-en.tar.gz',location.href).href)}
-    VC.stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:VC.cfg.dev?{exact:VC.cfg.dev}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    VC.stream=await openMic({audio:{deviceId:VC.cfg.dev?{exact:VC.cfg.dev}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
     try{VC.actx=new AudioContext({sampleRate:16000})}catch(e){VC.actx=new AudioContext()}
     const src=VC.actx.createMediaStreamSource(VC.stream);VC.proc=VC.actx.createScriptProcessor(4096,1,1);
     VC.proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=4){const a=Math.abs(d[i]);if(a>pk)pk=a}VC.lvl=Math.max(pk,VC.lvl*.7);
@@ -3202,7 +3221,7 @@ async function vcStart(){
     vcUI(m==='nomodel'?'The speech model isn’t installed in this copy of the app.':/Permission|NotAllowed|denied/i.test(m+(e&&e.name))?'Microphone access was refused. Allow it, then try again.':/NotFound|Overconstrained/i.test(e&&e.name)?'That microphone wasn’t found.':'Voice cues couldn’t start.')}
   finally{VC.starting=false}}
 function vcStop(keepMsg){try{VC.rec&&VC.rec.remove()}catch(e){}VC.rec=null;try{VC.proc&&VC.proc.disconnect()}catch(e){}VC.proc=null;
-  try{VC.stream&&VC.stream.getTracks().forEach(t=>t.stop())}catch(e){}VC.stream=null;try{VC.actx&&VC.actx.close()}catch(e){}VC.actx=null;
+  try{closeMic(VC.stream)}catch(e){}VC.stream=null;try{VC.actx&&VC.actx.close()}catch(e){}VC.actx=null;
   if(!keepMsg){VC.cfg.on=false;vcSave();vcUI()}}
 function vcUI(msg){const on=!!VC.proc;$('#vcOn').textContent=on?'Turn off voice cues':'Turn on voice cues';$('#vcOn').classList.toggle('primary',!on);
   $('#vcSum').textContent=msg||(on?'Listening':'Off');$('#vcChip').hidden=!on;$('#vcChip').dataset.st=on?'on':'';$('#vcWake').checked=VC.cfg.wake}
