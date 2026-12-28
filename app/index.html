@@ -171,6 +171,12 @@ h2{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.1
 .ibtn svg{width:14px;height:14px}
 .allrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .setfoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* Shared | My setlists */
+.sltabs{display:flex;margin-bottom:8px}.sltabs button{padding:7px 8px;font-size:13px}
+.slown{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,var(--panel2));font-size:12.5px}
+.slown span{color:var(--muted);flex:1 1 120px}.slown .btn{padding:4px 10px;font-size:12.5px}
+.slnone{display:grid;gap:10px;justify-items:start;padding:14px 2px}.slnone p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.slempty :is(.slhead,.slmenu,.slname,.slown,.songs,.addlib,.setfoot){display:none!important}
 /* a team setlist song that isn't on this computer yet */
 .prow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:2px 6px;border:1px dashed var(--line);border-radius:12px;padding:6px 8px 6px 4px;opacity:.6}
 .prow:hover,.prow:focus-within{opacity:.9}
@@ -351,7 +357,7 @@ body:not(.editing) .edonly{display:none!important}
 .lockchip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .lockchip[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border-color:transparent;font-weight:600}
 #editBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.sunday #slShare,.sunday [data-prm],.sunday #editBtn,.sunday #songEdit,.sunday .grip,.sunday [data-ed],.sunday [data-rm],.sunday #slNew,.sunday #slRen,.sunday #slDel,.sunday .slopts,.sunday #arrRestore{display:none!important}
+.sunday #slShare,.sunday #slCopy,.sunday .slown .btn,.sunday [data-prm],.sunday #editBtn,.sunday #songEdit,.sunday .grip,.sunday [data-ed],.sunday [data-rm],.sunday #slNew,.sunday #slRen,.sunday #slDel,.sunday .slopts,.sunday #arrRestore{display:none!important}
 .sunday .tgl{pointer-events:none}
 .sunday .srow{grid-template-columns:minmax(0,1fr) auto!important;padding-left:8px!important}.sunday .srow .sfoot{grid-column:2!important}
 .sunday .tbtn{width:54px;height:54px}.sunday .tbtn.play{width:74px;height:60px}
@@ -716,7 +722,7 @@ body.ph .liblist{max-height:46vh}
 body.ph :is(input:not([type=checkbox]):not([type=range]),select,textarea){font-size:16px!important}
 body.ph :is(dialog,.stage,.side,.slmenu,.slname,.addlib) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select){min-height:42px}
 /* finger-sized buttons */
-body.ph :is(dialog,.stage,.side,.slmenu,.slname,.addlib,.askbox,.tourcard,#installTip) .btn{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+body.ph :is(dialog,.stage,.side,.slmenu,.slname,.slown,.slnone,.addlib,.askbox,.tourcard,#installTip) .btn,body.ph .sltabs button{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
 body.ph .btn{box-sizing:border-box}body.ph .btn.mini{min-width:44px}
 body.ph dialog :is(.seg button,.chip,.vrow button){min-height:40px}
 body.ph dialog .linkbtn{padding:8px 0;font-size:14px}
@@ -866,9 +872,12 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
   <main class="grid">
     <aside class="panel">
       <div class="slh2"><h2>Setlist</h2><button class="btn aibtn" id="aiOpen" title="Setlist helper: ideas for the order, or build a set from your library"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg><span>Helper</span></button></div>
+      <div class="seg sltabs" id="slTabs" role="group" aria-label="Which setlists"><button data-sl="shared" aria-pressed="false">Shared</button><button data-sl="mine" aria-pressed="true">My setlists</button></div>
+      <div class="slnone" id="slNone" hidden></div>
       <div class="slhead"><select id="slSel" aria-label="Choose a setlist"></select><button class="btn" id="slMenu" aria-expanded="false" title="New, rename or delete setlists">⋯</button><button class="btn primary addsong" id="openAdd" title="Add a song" aria-label="Add a song">+<span class="lbl"> Add song</span></button></div>
-      <div class="slmenu" id="slMenuBox" hidden><button class="btn" id="slShare" hidden>Share with my team</button><button class="btn" id="slNew">New setlist</button><button class="btn" id="slRen">Rename</button><button class="btn danger" id="slDel">Delete setlist</button><button class="btn" id="slMp3">Practice MP3s for the band</button><button class="btn" id="slExport">Save setlist file</button><button class="btn" id="slImport">Open setlist file</button><input type="file" id="slFile" accept=".json,application/json" hidden></div>
+      <div class="slmenu" id="slMenuBox" hidden><button class="btn" id="slShare" hidden>Share with my team</button><button class="btn" id="slCopy" hidden>Copy to My setlists</button><button class="btn" id="slNew">New setlist</button><button class="btn" id="slRen">Rename</button><button class="btn danger" id="slDel">Delete setlist</button><button class="btn" id="slMp3">Practice MP3s for the band</button><button class="btn" id="slExport">Save setlist file</button><button class="btn" id="slImport">Open setlist file</button><input type="file" id="slFile" accept=".json,application/json" hidden></div>
       <div class="slname" id="slNameBox" hidden><input type="text" id="slName" placeholder="Setlist name, e.g. Sunday 9am"><button class="btn primary" id="slNameOk">Save</button><button class="btn" id="slNameCancel">Cancel</button></div>
+      <div class="slown" id="slOwn" hidden><b>My changes</b><span id="slOwnTxt"></span><button class="btn" id="slOwnShare" hidden>Share my changes</button><button class="btn" id="slMaster" title="Shows the setlist as your team shared it: songs, order, keys, tempos and arrangements.">Back to master</button></div>
       <ol class="songs" id="songs"></ol>
       <div class="addlib" id="addLib"><select id="libSel" aria-label="Song from your library"></select><button class="btn" id="libAdd">Add</button></div>
       <div class="setfoot" id="setFoot"></div>
@@ -1252,17 +1261,17 @@ const DB={db:null,
   delRange(s,prefix){return this.tx(s,'readwrite',o=>o.delete(IDBKeyRange.bound(prefix,prefix+'￿')))}
 };
 const MIXKEYS=['name','color','vol','pan','mute','solo','route','file'];
-const record=s=>({peaks:s.peaksSaved||s.peaks||null,...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,id:s.id,title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,semis:s.semis||0,tempo:s.tempo||1,sections:s.sections,duration:s.duration,stemCount:s.stemCount,midiPC:s.midiPC??null,pp:s.pp||null,
-  mix:s.tracks.map(t=>Object.fromEntries(MIXKEYS.map(k=>[k,t[k]])))});
+const record=v=>{const s=ownVer(v);return{peaks:s.peaksSaved||s.peaks||null,...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,id:s.id,title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,semis:s.semis||0,tempo:s.tempo||1,sections:s.sections,duration:s.duration,stemCount:s.stemCount,midiPC:s.midiPC??null,pp:s.pp||null,
+  mix:s.tracks.map(t=>Object.fromEntries(MIXKEYS.map(k=>[k,t[k]])))}};
 const pend=new Map();
 const pendSong=new Map();
-function persist(song){if(!song||!DB.db)return;clearTimeout(pend.get(song.id));pendSong.set(song.id,song);pend.set(song.id,setTimeout(()=>{pend.delete(song.id);pendSong.delete(song.id);DB.put('songs',record(song)).catch(()=>{})},150))}
+function persist(song){if(song)noteLocal(song);if(!song||!DB.db)return;clearTimeout(pend.get(song.id));pendSong.set(song.id,song);pend.set(song.id,setTimeout(()=>{pend.delete(song.id);pendSong.delete(song.id);DB.put('songs',record(song)).catch(()=>{})},150))}
 function flushPersist(){for(const [id,t] of pend){clearTimeout(t);const sg=pendSong.get(id);if(sg)DB.put('songs',record(sg)).catch(()=>{})}pend.clear();pendSong.clear()}
 window.addEventListener('pagehide',flushPersist);window.addEventListener('beforeunload',flushPersist);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPersist()});
 /* Your library holds every song; a setlist is an ordered list of songs from it, with its own end-of-song setting. */
 const library=new Map();let setlists=[],curSet=null;
-function persistOrder(){if(curSet){curSet.ids=songs.map(s=>s.id);if(curSet.pending&&curSet.pending.length)curSet.order=setRows().map(r=>r.p?r.p.k:normTitle(r.s.title));if(curSet.team&&teamCanEdit())teamQueue(curSet)}saveSetlists()}
+function persistOrder(){if(curSet){if(curSet.team){for(const x of library.values())if(!songs.includes(x))leaveShared(x);for(const x of songs)enterShared(x,curSet)}curSet.ids=songs.map(s=>s.id);if(curSet.pending&&curSet.pending.length)curSet.order=setRows().map(r=>r.p?r.p.k:normTitle(r.s.title));if(!curSet.team)mineQueue();else if(teamCanEdit()&&!curSet.team.own)teamQueue(curSet);else ownCheck(curSet)}saveSetlists()}
 function saveSetlists(){if(DB.db)DB.put('meta',{list:setlists,cur:curSet&&curSet.id},'setlists').catch(()=>{})}
 /* The open setlist as shown: its songs, with the songs that aren't on this computer yet (from a team setlist or a
    setlist file) in their places. */
@@ -1272,19 +1281,48 @@ function setRows(set=curSet){const list=set===curSet?songs:set.ids.map(id=>libra
   list.forEach((s,i)=>{const o=order.indexOf(normTitle(s.title));if(o>=0)while(q.length&&at(q[0])<o)rows.push({p:q.shift()});rows.push({s,i})});
   return rows.concat(q.map(p=>({p})))}
 function useSetlist(set,start=0){
-  if(T.playing)stop();arranging=false;curSet=set;
+  if(T.playing)stop();arranging=false;curSet=set;slTab=tabOf(set);slLast[slTab]=set.id;
   for(const x of library.values())if(x.ready&&!x.prep)freeSong(x);
+  for(const x of library.values())leaveShared(x);
   songs.length=0;for(const id of set.ids){const x=library.get(id);if(x&&!songs.includes(x))songs.push(x)}
+  if(set.team)for(const x of songs)enterShared(x,set);
   renderSetlists();cur=-1;loadSong(songs.length?Math.min(start,songs.length-1):-1);
 }
 function renderSetlists(){
-  const opt=x=>`<option value="${x.id}">${esc(x.name)} (${x.ids.length+((x.pending||[]).length)})</option>`,team=setlists.filter(x=>x.team),here=setlists.filter(x=>!x.team);
-  $('#slSel').innerHTML=team.length?`<optgroup label="${esc(teamName())} team">${team.map(opt).join('')}</optgroup>${here.length?`<optgroup label="On this computer">${here.map(opt).join('')}</optgroup>`:''}`:here.map(opt).join('');$('#slSel').value=curSet.id;
-  $('#slShare').hidden=!(teamCanEdit()&&!curSet.team);$('#slShare').textContent=`Share with the ${teamName()} team`;
+  const none=slTab!==tabOf(curSet),shared=!none&&!!curSet.team,own=shared&&!!curSet.team.own,edit=teamCanEdit(); // none: Shared is open with nothing in it yet
+  $('#slTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sl===slTab));
+  $('#slSel').closest('aside').classList.toggle('slempty',none);$('#slNone').hidden=!none;if(none)renderNoShared();
+  const opts=setlists.filter(x=>tabOf(x)===tabOf(curSet)).map(x=>`<option value="${x.id}">${esc(x.name)} (${x.ids.length+((x.pending||[]).length)})${x.team&&x.team.own?' · my changes':''}</option>`).join('');
+  if(opts!==slOpts)$('#slSel').innerHTML=slOpts=opts;$('#slSel').value=curSet.id; // left alone when nothing changed, so an open menu stays open
+  $('#slShare').hidden=!edit||shared;$('#slShare').textContent=`Share with the ${teamName()} team`;
+  $('#slCopy').hidden=!shared;$('#slRen').hidden=shared&&(!edit||own);$('#slDel').hidden=shared&&!edit;
+  $('#slOwn').hidden=!own;if(own){const newer=!!(curSet.team.latest||curSet.team.newer);$('#slOwnTxt').textContent=newer?'The team has changed this setlist since.':'Only on this device.';$('#slOwnShare').hidden=!edit||newer}
   const others=[...library.values()].filter(x=>!songs.includes(x));
   $('#addLib').hidden=!others.length;$('#libSel').innerHTML=others.map(x=>`<option value="${x.id}">${esc(x.title)}${x.def?' (demo)':''}</option>`).join('');
 }
 $('#slSel').addEventListener('change',e=>{const x=setlists.find(q=>q.id===e.target.value);if(x&&x!==curSet){useSetlist(x);persistOrder();status(`Opened the setlist “${x.name}”.`)}});
+/* Two tabs: Shared (the branch's setlists; a member's changes to them stay on their device) and My setlists (this
+   person's own). A tab opens the setlist last used in it. */
+let slTab='mine',slOpts='';const slLast={},tabOf=set=>set.team?'shared':'mine';
+function openTab(t){if(t===slTab)return;$('#slMenuBox').hidden=$('#slNameBox').hidden=true;$('#slMenu').setAttribute('aria-expanded',false);
+  if(tabOf(curSet)===t){slTab=t;renderSetlists();return}
+  const inTab=setlists.filter(x=>tabOf(x)===t),to=inTab.find(x=>x.id===slLast[t])||inTab[0];
+  if(!to){slTab=t;renderSetlists();if(window.__phInfo)window.__phInfo();teamSync(true);return}
+  if(T.playing){status('Stop the song first, then switch setlists.');return}
+  useSetlist(to);saveSetlists()}
+$('#slTabs').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b)openTab(b.dataset.sl)});
+let noneHtml='';
+function renderNoShared(){const t=window.traxTeam,api=teamApi();
+  const html=api?`<p>${esc(teamName())} hasn’t shared a setlist yet.${teamCanEdit()?' To share one, open it in My setlists, press ⋯ and choose Share.':' It shows here as soon as your worship leader or pastor shares one.'}</p>`
+    :t&&t.signedIn?'<p>Choose which church’s setlists to show here.</p><button class="btn primary" data-no="account">Choose your church</button>'
+    :`<p>${t&&t.setlists.stale()?'Your branch code was changed. Type the new one from your worship leader or pastor.':'Your church’s setlists show here. Type the branch code from your worship leader or pastor. No sign-in needed.'}</p><button class="btn primary" data-no="code">Enter branch code</button><button class="linkbtn" data-no="signin">Sign in with an account</button>`;
+  if(html!==noneHtml)$('#slNone').innerHTML=noneHtml=html}
+$('#slNone').addEventListener('click',e=>{const b=e.target.closest('[data-no]'),t=window.traxTeam;if(!b||!t)return;
+  if(b.dataset.no==='code')t.enterCode();else if(b.dataset.no==='signin')t.signIn();else t.open('account')});
+const freeName=n=>{n=n.slice(0,60);const taken=new Set(setlists.map(x=>x.name));if(!taken.has(n))return n;let k=2;while(taken.has(`${n} (${k})`))k++;return `${n} (${k})`};
+$('#slCopy').onclick=()=>{if(T.playing){status('Stop the song first, then copy the setlist.');return}
+  const {ids,trans,arrSel,pending,order,fade}=curSet,set={id:'l'+Date.now().toString(36),name:freeName(curSet.name),...structuredClone({ids,trans:trans||{},arrSel:arrSel||{},pending:pending||[],order:order||[],fade:fade||6})};
+  $('#slMenuBox').hidden=true;setlists.push(set);useSetlist(set);persistOrder();status(`“${set.name}” is now in My setlists. Change it any way you like.`)};
 $('#slMenu').onclick=()=>{const b=$('#slMenuBox');b.hidden=!b.hidden;$('#slMenu').setAttribute('aria-expanded',!b.hidden);$('#slNameBox').hidden=true};
 let nameMode=null;
 const askName=(mode,val)=>{nameMode=mode;$('#slMenuBox').hidden=true;$('#slNameBox').hidden=false;$('#slName').value=val;$('#slName').focus();$('#slName').select()};
@@ -1295,13 +1333,14 @@ const saveName=()=>{const v=$('#slName').value.trim();if(!v){$('#slName').focus(
   else{curSet.name=v;renderSetlists();status('Setlist renamed.')}persistOrder()};
 $('#slNameOk').onclick=saveName;$('#slName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveName()}else if(e.key==='Escape'){e.stopPropagation();$('#slNameBox').hidden=true}});
 $('#slDel').onclick=async e=>{const b=e.currentTarget;
-  if(setlists.length<2){status('This is your only setlist. Create another before deleting this one.');return}
+  if(!curSet.team&&setlists.filter(x=>!x.team).length<2){status('This is your only setlist. Create another before deleting this one.');return}
   if(curSet.team&&!teamCanEdit()){status('Only worship leaders and pastors can delete a team setlist. Sign in to do it.');return}
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent=curSet.team?`Delete “${curSet.name}” for the whole team?`:`Delete “${curSet.name}”?`;setTimeout(()=>{b.classList.remove('arm');b.textContent='Delete setlist'},3500);return}
   b.classList.remove('arm');b.textContent='Delete setlist';const set=curSet,gone=set.name;
   if(set.team){b.disabled=true;try{await window.traxTeam.setlists.remove(set.team.id)}catch(err){status(`Couldn’t delete the team setlist “${gone}”. Check the internet connection and try again.`);return}finally{b.disabled=false}}
+  else mineForget(set);
   setlists=setlists.filter(x=>x!==set);$('#slMenuBox').hidden=true;
-  useSetlist(setlists[0]);persistOrder();status(set.team?`Deleted the team setlist “${gone}” for everyone in the team. Its songs are still in your library.`:`Deleted the setlist “${gone}”. Its songs are still in your library.`)};
+  useSetlist(setlists.find(x=>tabOf(x)===tabOf(set))||setlists[0]);persistOrder();status(set.team?`Deleted the team setlist “${gone}” for everyone in the team. Its songs are still in your library.`:`Deleted the setlist “${gone}”. Its songs are still in your library.`)};
 /* What happens when a song ends is set per song, per setlist: stop, go straight on, or crossfade. */
 const transOf=s=>(curSet&&curSet.trans&&curSet.trans[s.id])||'stop';
 function setTrans(s,v){curSet.trans=curSet.trans||{};curSet.trans[s.id]=v;persistOrder();renderSetlist()}
@@ -1884,7 +1923,7 @@ async function decodeStored(song){
 function freeSong(s){if(s.prep||s.fading)return;dropLive(s);s.ready=false;s.peaks=null;s.job=(s.job||0)+1;s.ar=1;s.as=0;s.tracks.forEach(t=>{t.buffer=null;t.orig=null;try{t.an&&t.an.disconnect()}catch(e){}t.g=t.p=t.an=null})}
 async function loadSong(i){
   if(T.playing)stop();queued=goNext=null;wantPlay=null;hideAsk();arranging=false;draft=null;$('#arrSave').hidden=true;tlZ=1;tlV=0;tlRecording=false;cur=i;T.pausedPos=0;T.step=-1;T.loop=-1;const song=songs[i];
-  if(song){const kt=ktOf(song);if(kt){song.semis=kt.semis;song.tempo=kt.tempo}song.loadKT=song.loadKT||curKT(song)} // this setlist's arrangement brings its own key & tempo
+  if(song){const kt=!song.home&&ktOf(song);if(kt){song.semis=kt.semis;song.tempo=kt.tempo}song.loadKT=song.loadKT||curKT(song)} // this setlist's arrangement brings its own key & tempo
   renderSetlist();renderPads();padFollow();midiSong(song);klSong();LY.song();saveResume();if(VC.proc)vcRebuild();
   if(!song){emptyStage();ui();return}
   renderMeta();ui();
@@ -1968,15 +2007,15 @@ function requestKT(semis,tempo){
   const s=songs[cur];if(!s)return;
   s.semis=Math.max(-6,Math.min(6,semis));s.tempo=Math.max(.7,Math.min(1.3,Math.round(tempo*10000)/10000));
   if(selOf(s)==='mine'&&s.mine&&s.mine.length)s.mineKT=curKT(s); // your arrangement remembers key & tempo changes; the original changes only via Replace the original
-  renderKT();persist(s);clearTimeout(ktTimer);
+  s.wantKT=null;renderKT();persist(s);clearTimeout(ktTimer);
   if(!s.ready)return;
   ktTimer=setTimeout(()=>applyLive(s),120);
 }
 async function applyLive(s){
   const st=$('#ktStatus');
-  if(!canLive()){st.textContent=stretchErr();s.semis=s.as||0;s.tempo=s.ar||1;renderKT();persist(s);return}
+  if(!canLive()){st.textContent=stretchErr();s.wantKT=s.wantKT||curKT(s);s.semis=s.as||0;s.tempo=s.ar||1;renderKT();persist(s);return}
   if(!(s.live&&s.live.ok)){st.textContent='Starting the key and tempo engine…';
-    try{await ensureLive(s)}catch(e){st.textContent=stretchErr(e);s.semis=s.as||0;s.tempo=s.ar||1;renderKT();persist(s);return}}
+    try{await ensureLive(s)}catch(e){st.textContent=stretchErr(e);s.wantKT=s.wantKT||curKT(s);s.semis=s.as||0;s.tempo=s.ar||1;renderKT();persist(s);return}}
   const wantR=s.tempo||1,wantS=s.semis||0,oldR=s.ar||1;
   if(wantR===oldR&&wantS===(s.as||0)&&(!T.playing||songs[cur]!==s||usingLive(s)||!needsLive(s))){st.textContent='';renderAfterKT(s);return}
   if(songs[cur]!==s||!T.playing){if(songs[cur]===s)T.pausedPos=T.pausedPos*oldR/wantR;s.ar=wantR;s.as=wantS;renderAfterKT(s);return}
@@ -2276,8 +2315,9 @@ function removeSong(i){ // take a song off this setlist; it stays in the library
   status(`Took “${s.title}” off this setlist. It's still in your library.`);
   if(wasOpen){freeSong(s);loadSong(Math.min(i,songs.length-1))}else{cur=songs.indexOf(open);renderSetlist();ui()}
 }
-function deleteSong(s){ // remove a song from the library, every setlist and this computer
+function deleteSong(s){ // remove a song from the library, your setlists and this computer (shared setlists show it greyed out)
   if(songs[cur]===s&&T.playing)stop();const i=songs.indexOf(s),wasOpen=i===cur;
+  if(!s.def)for(const l of setlists)if(l.team)keepPlace(l,s);
   for(const l of setlists)l.ids=l.ids.filter(id=>id!==s.id);if(i>=0)songs.splice(i,1);library.delete(s.id);freeSong(s);persistOrder();
   if(DB.db){DB.del('songs',s.id).catch(()=>{});if(!s.def)DB.delRange('stems',s.id+':').catch(()=>{})}
   if(s.def)library.set(s.id,demoSong(+s.id.slice(5))); // demo songs can always be added back
@@ -2329,7 +2369,7 @@ $('#arrPick').addEventListener('click',e=>{const b=e.target.closest('[data-pick]
   status(b.dataset.pick==='mine'?'Using your arrangement in this setlist.':'Using the original order in this setlist.')});
 $('#arrRestore').onclick=()=>{const s=songs[cur];if(s)setSel(s,'original')};
 $('#arrReset').onclick=()=>{const s=songs[cur];if(!s)return;editArr(a=>{a.length=0;a.push(...natIds(s))});status("Started again from the recording's order. Press Done to save it.")};
-function delMine(){const s=songs[cur];s.mine=null;for(const l of setlists)if(l.arrSel)delete l.arrSel[s.id];shareSave(s);endArranging('Deleted your arrangement. The original order is used.')}
+function delMine(){const s=songs[cur];s.mine=null;if(s.home)curSet.arrSel[s.id]='original';else for(const l of setlists)if(l.arrSel&&!l.team)delete l.arrSel[s.id];shareSave(s);endArranging('Deleted your arrangement. The original order is used.')}
 $('#arrDelMine').onclick=e=>{const b=e.currentTarget,s=songs[cur];if(!s)return;
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Delete it?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Delete your arrangement'},3000);return}
   b.classList.remove('arm');b.textContent='Delete your arrangement';delMine()};
@@ -2784,9 +2824,9 @@ const safeName=t=>String(t||'song').replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,
 const okKT=x=>x&&typeof x==='object'&&isFinite(x.semis)&&isFinite(x.tempo)?{semis:Math.max(-12,Math.min(12,+x.semis)),tempo:Math.max(.5,Math.min(2,+x.tempo))}:null;
 const okIds=x=>Array.isArray(x)&&x.length&&x.every(v=>typeof v==='string')?[...x]:null;
 function validInfo(j){return j&&typeof j==='object'&&j.app==='worship-trax'&&isFinite(j.bpm)&&Array.isArray(j.sections)}
-function songInfo(s){return{app:'worship-trax',kind:'song',v:1,main:isMain(),title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,
+function songInfo(s){ensureIds(s);return{app:'worship-trax',kind:'song',v:1,main:isMain(),dur:s.duration||null,title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,
   sections:(s.sections||[]).map(x=>({id:x.id,name:x.name,start:x.start})),...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,
-  semis:s.semis||0,tempo:s.tempo||1,midiPC:s.midiPC??null,stems:s.tracks.map(t=>({file:t.file||null,name:t.name,vol:t.vol,pan:t.pan,mute:!!t.mute,solo:!!t.solo,route:t.route}))}}
+  ...(s.wantKT||curKT(s)),midiPC:s.midiPC??null,stems:s.tracks.map(t=>({file:t.file||null,name:t.name,vol:t.vol,pan:t.pan,mute:!!t.mute,solo:!!t.solo,route:t.route}))}}
 function applyInfo(s,j,withMix){
   if(typeof j.key==='string'&&/^[A-G][b#]?m?$/.test(j.key))s.key=j.key;
   s.bpm=Math.max(30,Math.min(260,+j.bpm||s.bpm));if([2,3,4,6].includes(+j.beats))s.beats=+j.beats;s.offset=Math.max(0,+j.offset||0);
@@ -2831,7 +2871,7 @@ function openSetlistFile(j){
   const set={id:'l'+Date.now().toString(36),name,ids:[],trans:{},arrSel:{},fade:Math.max(1,Math.min(20,+j.fade||6)),pending:[],order:[]};
   const found=[],missing=[];let updated=0,kept=0;
   j.songs.forEach((x,i)=>{if(!x||typeof x.title!=='string')return;const k=normTitle(x.title);set.order.push(k);const s=byTitle.get(k),trans=['stop','next','xfade'].includes(x.trans)?x.trans:'stop',sel=x.sel==='mine'?'mine':'original';
-    if(s){if(validInfo(x.info)&&mergeInfo(s,x.info)){s.loadKT=null;persist(s);updated++}else if(validInfo(x.info))kept++;
+    if(s){if(validInfo(x.info)&&atHome(s,()=>mergeInfo(s,x.info))){s.loadKT=null;persist(s);updated++}else if(validInfo(x.info))kept++;
       set.ids.push(s.id);set.trans[s.id]=trans;set.arrSel[s.id]=sel==='mine'&&!(s.mine&&s.mine.length)?'original':sel;found.push(s.title)}
     else{missing.push(x.title);set.pending.push({k,t:x.title.slice(0,80),at:i,trans,sel});if(validInfo(x.info))pendingInfo[k]=x.info}});
   if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{});
@@ -2876,44 +2916,96 @@ async function getMissing(k){if(!DESK||GET.k)return;const p=(curSet.pending||[])
   finally{GET.k=null;GET.msg='';renderSetlist()}}
 
 /* ---------- team setlists ----------
-   Signed in to a church team, the setlist menu offers "Share with the <branch> team". Everyone in that branch (and
-   only that branch) then sees it under the branch's name in the setlist list, kept up to date every minute.
-   Worship leaders, pastors and gene edit team setlists; team members only play them. Only small data goes to the team
+   Worship leaders, pastors and gene sign in, and the setlist menu offers "Share with the <branch> team". Everyone who
+   follows that branch, with its branch code or a login, then has it under Shared, kept up to date every minute.
+   Leaders, pastors and gene edit the shared setlist itself (the master). Anyone else's changes stay on their device:
+   the setlist is marked "My changes" (team.own), new versions of the master wait in team.latest, and Back to master
+   shows the team's version again. team.base is what the master looked like here, to tell whether anything changed. Only small data goes to the team
    server: titles, order, end-of-song settings and each song's info. Stems stay in the shared library, and songs a
    person doesn't have yet show greyed out with Get from library.
-   The main computer still wins: song info from another computer never changes a song here (mergeInfo), and when a
-   leader on another computer saves the setlist, the main computer's info for each song is kept. */
+   A shared setlist brings the leader's version of each song: key, tempo, timing, markers and arrangement (not the mix).
+   It's only used while that setlist is open. The song's own version waits in song.home, comes back in My setlists, and is
+   the one saved with the song. Changes made here in a shared setlist sit in team.local, by title: a leader's go up to the
+   team, anyone else's stay. Outside shared setlists the main computer still wins (mergeInfo). */
 const TS={timers:new Map(),busy:false,last:0};
-const teamApi=()=>{const t=window.traxTeam;return t&&t.signedIn&&t.setlists&&t.setlists.branch()?t.setlists:null};
+const teamApi=()=>{const t=window.traxTeam;return t&&t.setlists&&t.setlists.branch()?t.setlists:null};
 const teamCanEdit=()=>{const a=teamApi();return!!(a&&a.canEdit())};
 const teamName=()=>{const a=teamApi();return a?a.branchName():'Team'};
 const selFor=(set,s)=>(set.arrSel&&set.arrSel[s.id])||(s.mine&&s.mine.length?'mine':'original');
-function teamSongs(set){const prev=new Map(((set.team&&set.team.songs)||[]).map(x=>[normTitle(x.title),x]));
+const VER=['key','bpm','beats','offset','sections','base','mine','baseKT','mineKT','semis','tempo'];
+const verOf=s=>Object.fromEntries(VER.map(k=>[k,s[k]]));
+const ownVer=s=>s.home?{...s,...s.home}:s; // the song as this device has it, whatever setlist is open
+const songSnap=s=>{ensureIds(s);return{key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,sections:s.sections.map(x=>({id:x.id,name:x.name,start:x.start})),...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,...(s.wantKT||curKT(s))}};
+/* Another recording of the song (a different length) can't use the leader's markers and timing, so it keeps its own. */
+const fits=(s,j)=>validInfo(j)&&!(j.dur&&s.duration&&Math.abs(j.dur-s.duration)>1.5);
+/* The same marker gets the id it has here, so lyrics matched to it by hand still follow it. */
+function sameIds(j,own){const free=[...own],to=new Map();for(const q of j.sections){const i=q&&free.findIndex(h=>h.name===q.name&&Math.abs(h.start-q.start)<.05);if(i>=0)to.set(q.id,free.splice(i,1)[0].id)}
+  const used=new Set(to.values());if(j.sections.some(q=>q&&!to.has(q.id)&&used.has(q.id)))return j;const id=x=>to.get(x)||x,ids=l=>Array.isArray(l)?l.map(id):l;
+  return{...j,sections:j.sections.map(q=>q&&{...q,id:id(q.id)}),base:ids(j.base),mine:ids(j.mine)}}
+/* The song as the shared setlist has it. One the setlist has nothing for yet is as it is here. */
+function masterVer(s,set){const k=normTitle(s.title),o=(set.team.songs||[]).find(x=>normTitle(x.title)===k),st={...s.home,sections:structuredClone(s.home.sections),tracks:[]};
+  if(!(o&&fits(s,o.info))){const kt=ktFor(set,st,s.id);if(kt)Object.assign(st,kt)}
+  applyInfo(st,o&&fits(s,o.info)?sameIds(o.info,s.home.sections):{...songSnap(st)},false);return songSnap(st)}
+function enterShared(s,set){if(s.home)return;ensureIds(s);const t=set.team,k=normTitle(s.title);s.home=verOf(s);const m=masterVer(s,set),pc=s.midiPC;s.ms=JSON.stringify(m);
+  if(t.local&&JSON.stringify(t.local[k])===s.ms){t.local={...t.local};delete t.local[k]}
+  applyInfo(s,(t.local&&t.local[k])||m,false);s.midiPC=pc;s.loadKT=s.wantKT=null;
+  set.arrSel=set.arrSel||{};if(!set.arrSel[s.id])set.arrSel[s.id]=s.mine&&s.mine.length?'mine':'original'}
+function leaveShared(s){if(!s.home)return;Object.assign(s,s.home);s.home=s.ms=s.loadKT=s.wantKT=null}
+function atHome(s,fn){if(!s.home)return fn();leaveShared(s);const v=fn();enterShared(s,curSet);return v}
+/* Called on every save of a song: has it changed from what the shared setlist has? */
+function noteLocal(s){const set=curSet,t=set&&set.team;if(!t||!s.home||!songs.includes(s))return;
+  const k=normTitle(s.title),now=songSnap(s),js=JSON.stringify(now),same=js===s.ms,old=t.local&&t.local[k];if(same?!old:old&&JSON.stringify(old)===js)return;
+  t.local={...t.local};if(same)delete t.local[k];else t.local[k]=now;
+  if(teamCanEdit()&&!t.own)teamQueue(set);else ownCheck(set);saveSetlists();renderSetlists()}
+const ktFor=(set,s,id=s.id)=>((set.arrSel&&set.arrSel[id])||(s.mine&&s.mine.length?'mine':'original'))==='mine'&&s.mine&&s.mine.length?s.mineKT:s.baseKT;
+function teamSongs(set){const t=set.team,prev=new Map(((t&&t.songs)||[]).map(x=>[normTitle(x.title),x]));
   return setRows(set).map(r=>{if(r.p){const o=prev.get(r.p.k);return{title:r.p.t||(o&&o.title)||r.p.k,trans:r.p.trans||'stop',sel:r.p.sel||'original',info:(o&&o.info)||pendingInfo[r.p.k]||null}}
-    const s=r.s,o=prev.get(normTitle(s.title));
-    return{title:s.title,trans:(set.trans&&set.trans[s.id])||'stop',sel:selFor(set,s),info:!isMain()&&o&&o.info&&o.info.main?o.info:songInfo(s)}})}
-const teamSig=(set,list)=>JSON.stringify({name:set.name,songs:list.map(x=>[x.title,x.trans,x.sel,x.info&&x.info.main])});
-function applyTeamRow(set,row){
+    const v=t?r.s:ownVer(r.s),k=normTitle(v.title),o=prev.get(k),l=t&&t.local&&t.local[k];let info=(o&&o.info)||songInfo(v);
+    if(!t){const kt=r.s===songs[cur]&&set===curSet?null:ktFor(set,v);if(kt)info={...info,...kt}} // not opened yet: the key and tempo it will open in
+    if(l){const {baseCut,mineCut,...rest}=info;info={...rest,main:isMain(),dur:v.duration||null,...l}}
+    return{title:v.title,trans:(set.trans&&set.trans[v.id])||'stop',sel:selFor(set,v),info}})}
+const teamSig=(set,list)=>JSON.stringify({name:set.name,songs:list});
+/* A setlist as its songs, order, endings and arrangements. In My setlists the chosen arrangement itself counts too. */
+const setBase=set=>setRows(set).map(r=>{if(r.p){const j=pendingInfo[r.p.k],sel=r.p.sel||'original';return{k:r.p.k,trans:r.p.trans||'stop',sel,arr:!set.team&&sel==='mine'&&j?{ids:orderIn(okIds(j.mine),j.mineCut),kt:okKT(j.mineKT)}:null}}
+  const s=set.team?r.s:ownVer(r.s),sel=selFor(set,s);return{k:normTitle(s.title),trans:(set.trans&&set.trans[s.id])||'stop',sel,arr:!set.team&&sel==='mine'?{ids:s.mine||null,kt:okKT(s.mineKT)}:null}});
+function setTeam(set,row,list){set.team={id:row.id,branch:row.branch_id,at:row.updated_at,name:set.name,songs:list.map(x=>({title:x.title,trans:x.trans,sel:x.sel,info:validInfo(x.info)?x.info:null}))};set.team.base=setBase(set)}
+/* moved: the list itself was changed here. own: that, or a song in it was. */
+function ownCheck(set){const t=set.team;if(!t.base)return;const now=setBase(set);t.moved=JSON.stringify(now)!==JSON.stringify(t.base);t.own=t.moved||now.some(x=>t.local&&t.local[x.k])}
+/* The song is being deleted from this device: a shared setlist keeps its place, greyed out. */
+function keepPlace(set,s){const rows=setRows(set),n=rows.findIndex(r=>r.s===s);if(n<0)return;const k=normTitle(s.title),o=(set.team.songs||[]).find(x=>normTitle(x.title)===k);
+  set.order=rows.map(r=>r.p?r.p.k:normTitle(r.s.title));set.pending=[...(set.pending||[]),{k,t:s.title,at:n,trans:(set.trans&&set.trans[s.id])||'stop',sel:selFor(set,s)}];
+  if(!pendingInfo[k]){pendingInfo[k]=(o&&o.info)||songInfo(s);if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{})}}
+/* keep: only songs were changed here, so the list follows the team and those songs stay as they are here. */
+function applyTeamRow(set,row,keep){const old=set.team;
+  applyRow(set,row,list=>{setTeam(set,row,list);const t=set.team;t.sig=teamSig(set,teamSongs(set));if(!keep||!old.local)return;
+    const was=new Map(old.songs.map(x=>[normTitle(x.title),JSON.stringify(x.info)]));t.local=old.local;
+    t.newer=old.newer||t.songs.some(x=>{const k=normTitle(x.title);return t.local[k]&&was.get(k)!==JSON.stringify(x.info)})});
+  if(keep)ownCheck(set)}
+/* Fill a setlist from the team server: its songs here, and greyed-out places for the ones that aren't. */
+function applyRow(set,row,then){
   const byTitle=new Map();for(const x of library.values())byTitle.set(normTitle(x.title),x);
   const list=(Array.isArray(row.songs)?row.songs:[]).filter(x=>x&&typeof x.title==='string');let changed=false;
-  Object.assign(set,{name:String(row.name||'Team setlist').slice(0,60),ids:[],trans:{},arrSel:{},pending:[],order:[]});set.fade=set.fade||6;
+  const here=set===curSet,open=here?songs[cur]:null,look=()=>open&&JSON.stringify([songSnap(open),set.arrSel&&set.arrSel[open.id]]),was=look();if(here)for(const x of songs)leaveShared(x);
+  Object.assign(set,{name:String(row.name||'Setlist').slice(0,60),ids:[],trans:{},arrSel:{},pending:[],order:[]});set.fade=set.fade||6;
   list.forEach((x,i)=>{const k=normTitle(x.title);if(!k||set.order.includes(k))return;set.order.push(k);
     const s=byTitle.get(k),trans=['stop','next','xfade'].includes(x.trans)?x.trans:'stop',sel=x.sel==='mine'?'mine':'original';
-    if(s){if(validInfo(x.info)&&mergeInfo(s,x.info)){s.loadKT=null;persist(s);changed=true}
-      set.ids.push(s.id);set.trans[s.id]=trans;set.arrSel[s.id]=sel==='mine'&&!(s.mine&&s.mine.length)?'original':sel}
+    if(s){if(validInfo(x.info)&&atHome(s,()=>mergeInfo(s,x.info))){s.loadKT=null;persist(s);changed=true}
+      const mine=row.branch_id&&fits(s,x.info)?okIds(x.info.mine):ownVer(s).mine;
+      set.ids.push(s.id);set.trans[s.id]=trans;set.arrSel[s.id]=sel==='mine'&&!(mine&&mine.length)?'original':sel}
     else{set.pending.push({k,t:x.title.slice(0,80),at:i,trans,sel});if(validInfo(x.info)&&(x.info.main||!pendingInfo[k]))pendingInfo[k]=x.info}});
   if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{});
-  set.team={id:row.id,branch:row.branch_id,at:row.updated_at,songs:list.map(x=>({title:x.title,info:validInfo(x.info)?x.info:null}))};set.team.sig=teamSig(set,teamSongs(set));
-  if(set!==curSet)return;
-  const open=songs[cur],i0=cur;songs.length=0;for(const id of set.ids){const x=library.get(id);if(x&&!songs.includes(x))songs.push(x)}
-  const i=open?songs.indexOf(open):-1;
+  if(set!==curSet){then(list);return}
+  const i0=cur;songs.length=0;for(const id of set.ids){const x=library.get(id);if(x&&!songs.includes(x))songs.push(x)}
+  then(list);if(set.team){for(const x of songs)enterShared(x,set);changed=look()!==was}const i=open?songs.indexOf(open):-1;
   if(i>=0&&!changed){cur=i;renderSetlist();ui()}else useSetlist(set,i>=0?i:Math.max(0,Math.min(i0,songs.length-1)))}
 function teamQueue(set){set.team.dirty=true;clearTimeout(TS.timers.get(set.id));TS.timers.set(set.id,setTimeout(()=>{TS.timers.delete(set.id);teamPush(set)},1500))}
-async function teamPush(set){const api=teamApi();if(!api||!set.team||!api.canEdit()||!setlists.includes(set))return;
-  const list=teamSongs(set),sig=teamSig(set,list);if(sig===set.team.sig){set.team.dirty=false;return}
+async function teamPush(set){const api=teamApi();if(!api||!set.team||!api.canEdit()||set.team.own||!setlists.includes(set))return;
+  const sent=set.team.local,list=teamSongs(set),sig=teamSig(set,list);if(sig===set.team.sig){set.team.dirty=false;return}
   try{const row=await api.update(set.team.id,set.team.at,{name:set.name,songs:list});
     if(!row){set.team.dirty=false;set.team.at=null;status(`“${set.name}” was just changed on another computer, so the team’s version is shown. Make your change again.`);teamSync(true);return}
-    set.team.at=row.updated_at;set.team.songs=list.map(x=>({title:x.title,info:x.info}));set.team.sig=sig;set.team.dirty=false;saveSetlists()}
+    const now=set.team.local;setTeam(set,row,list);const t=set.team;t.sig=sig;if(now!==sent)t.local=now; // changed again while it was going up
+    if(set===curSet)for(const x of songs)if(x.home){x.ms=JSON.stringify(masterVer(x,set));const k=normTitle(x.title),v=songSnap(x);t.local={...t.local};if(JSON.stringify(v)===x.ms)delete t.local[k];else t.local[k]=v}
+    set.team.dirty=teamSig(set,teamSongs(set))!==sig;saveSetlists()}
   catch(e){} // offline: it stays marked and goes up with the next check
 }
 async function teamSync(force){
@@ -2921,25 +3013,81 @@ async function teamSync(force){
   if(T.playing)return; // never change the setlist during a song; the next check catches up
   if(!force&&Date.now()-TS.last<15e3)return;TS.busy=true;TS.last=Date.now();
   try{
-    for(const set of setlists)if(set.team&&set.team.dirty&&!TS.timers.has(set.id)){if(api.canEdit())await teamPush(set);else{set.team.dirty=false;set.team.at=null}}
-    const rows=await api.list();if(T.playing||!Array.isArray(rows))return;
+    for(const set of [...setlists]){if(set.team&&set.team.dirty&&!TS.timers.has(set.id)){if(api.canEdit())await teamPush(set);else{set.team.dirty=false;ownCheck(set);saveSetlists();renderSetlists()}}
+      if(T.playing)return;if(set.team&&set.team.latest&&!set.team.moved)applyTeamRow(set,set.team.latest,set.team.own)}
+    const rows=await api.list();if(T.playing||!Array.isArray(rows))return; // null: nothing changed since last time
     const branch=api.branch(),seen=new Set();let added=0;
     for(const row of rows){if(row.branch_id!==branch)continue;seen.add(row.id);let set=setlists.find(x=>x.team&&x.team.id===row.id);
       if(!set){set={id:'t-'+row.id,fade:6};setlists.push(set);applyTeamRow(set,row);added++}
+      else if(set.team.moved&&set.team.own){if(set.team.at!==row.updated_at)set.team.latest=row;else delete set.team.latest}
+      else if(set.team.own){if(set.team.at!==row.updated_at)applyTeamRow(set,row,true)}
       else if(set.team.at!==row.updated_at&&!set.team.dirty&&!TS.timers.has(set.id))applyTeamRow(set,row)}
-    const gone=setlists.filter(x=>x.team&&!seen.has(x.team.id));
-    if(gone.length){setlists=setlists.filter(x=>!gone.includes(x));if(!setlists.length)setlists.push({id:'l'+Date.now().toString(36),name:'My setlist',ids:[],trans:{},fade:6});if(gone.includes(curSet))useSetlist(setlists[0])}
+    dropShared(setlists.filter(x=>x.team&&!seen.has(x.team.id)));api.seen();
+    if(slTab==='shared'&&!curSet.team){const x=setlists.find(q=>q.team);if(x)useSetlist(x)} // waiting on the empty Shared tab
     saveSetlists();renderSetlists();
-    if(added)status(`${added===1?'A team setlist':added+' team setlists'} from ${api.branchName()} ${added===1?'is':'are'} in your setlist list.`)}
+    if(added)status(`${added===1?'A team setlist':added+' team setlists'} from ${api.branchName()} ${added===1?'is':'are'} under Shared.`)}
   catch(e){}finally{TS.busy=false}}
+/* Shared setlists that were deleted by the team, or whose branch this device stopped following. One with changes made
+   here is kept in My setlists, so nobody loses their work. */
+function dropShared(list){if(!list.length)return;const was=slTab;
+  for(const x of list)if(x.team.own){delete x.team;x.name=freeName(x.name.slice(0,48)+' (my copy)')}
+  setlists=setlists.filter(x=>!list.includes(x)||!x.team);keepOne();
+  if(!setlists.includes(curSet))useSetlist(setlists.find(x=>tabOf(x)===was)||setlists[0]);else{slTab=tabOf(curSet);if(!curSet.team)mineQueue()}
+  saveSetlists();renderSetlists()}
+const keepOne=()=>{if(!setlists.some(x=>!x.team))setlists.push({id:'l'+Date.now().toString(36),name:'My setlist',ids:[],trans:{},fade:6})};
+$('#slMaster').onclick=()=>{const set=curSet,t=set.team;if(!t||!t.own)return;if(T.playing){status('Stop the song first, then go back to the master.');return}
+  const b=$('#slMaster');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Drop my changes?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Back to master'},3500);return}
+  b.classList.remove('arm');b.textContent='Back to master';
+  const row=t.latest||{id:t.id,branch_id:t.branch,name:t.name||set.name,songs:t.songs,updated_at:t.at};
+  applyTeamRow(set,row);saveSetlists();renderSetlists()};
+$('#slOwnShare').onclick=()=>{const set=curSet;if(!set.team||!set.team.own||set.team.latest||set.team.newer||!teamCanEdit())return;set.team.own=set.team.moved=false;teamQueue(set);saveSetlists();renderSetlists()};
+
+/* ---------- My setlists on every device ----------
+   Signed in, a person's own setlists are backed up to their account and show on their other devices. A setlist changed
+   on two devices at once is kept twice rather than losing either. Signed out, everything stays on this device only.
+   set.cloud = {id, user, at, sig}: its copy on the server, and what it looked like when the two last matched. */
+const MS={timer:0,busy:false,ok:false}; // ok: the library loaded, so a setlist with no songs really is empty
+const mineApi=()=>{const t=window.traxTeam;return MS.ok&&t&&t.mine&&t.mine.user()?t.mine:null};
+const mineSig=set=>JSON.stringify([set.name,setBase(set)]);
+const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return[...b].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join('')};
+const untouched=set=>set.name==='My setlist'&&!(set.pending||[]).length&&set.ids.every(id=>id.startsWith('demo-')); // what a new device starts with
+let mineDeleted=[];try{mineDeleted=JSON.parse(localStorage.getItem('cueline-my-deleted')||'[]')}catch(e){}
+const saveDeleted=()=>{try{localStorage.setItem('cueline-my-deleted',JSON.stringify(mineDeleted))}catch(e){}};
+function mineForget(set){if(!set.cloud)return;mineDeleted.push({id:set.cloud.id,user:set.cloud.user});saveDeleted();mineQueue()}
+function mineQueue(){clearTimeout(MS.timer);MS.timer=setTimeout(mineSync,3000)}
+async function mineSync(){
+  const api=mineApi();if(!api||!curSet||MS.busy||T.playing)return;MS.busy=true;const me=api.user(),still=()=>!T.playing&&api.user()===me;
+  try{
+    for(const g of mineDeleted.filter(x=>x.user===me)){await api.remove(g.id);mineDeleted=mineDeleted.filter(x=>x!==g);saveDeleted()}
+    const there=new Map((await api.index()).map(r=>[r.id,r])),want=[];if(!still())return;
+    for(const set of [...setlists]){const c=set.cloud;if(set.team||!c||c.user!==me)continue;const r=there.get(c.id),dirty=mineSig(set)!==c.sig;
+      if(!r)c.at=null;
+      else if(r.deleted){if(dirty)delete set.cloud;else{setlists=setlists.filter(x=>x!==set);keepOne();if(set===curSet)useSetlist(setlists.find(x=>!x.team))}}
+      else if(c.at===null)c.at=r.updated_at; // it was saved, but the answer never arrived
+      else if(r.updated_at!==c.at){if(dirty){delete set.cloud;set.name=freeName(set.name.slice(0,44)+' (this device)')}else want.push(c.id)}}
+    const have=new Set(setlists.filter(x=>x.cloud).map(x=>x.cloud.id)),dead=new Set(mineDeleted.map(x=>x.id));
+    for(const r of there.values())if(!r.deleted&&!have.has(r.id)&&!dead.has(r.id))want.push(r.id);
+    for(let i=0;i<want.length;i+=25){const rows=await api.get(want.slice(i,i+25));if(!still())return;
+      for(const row of rows){let set=setlists.find(x=>x.cloud&&x.cloud.id===row.id);
+        if(set?mineSig(set)!==set.cloud.sig:mineDeleted.some(x=>x.id===row.id))continue; // changed here in the meantime: the next check sorts it out
+        if(!set){set={id:'c-'+row.id,fade:6};setlists.push(set)}
+        applyRow(set,row,()=>{set.cloud={id:row.id,user:me,at:row.updated_at,sig:mineSig(set)}})}}
+    for(const set of [...setlists]){if(set.team||set.cloud&&set.cloud.user!==me||!set.cloud&&untouched(set))continue;
+      const sig=mineSig(set),name=set.name.slice(0,60),songs=teamSongs(set);if(set.cloud&&set.cloud.at&&set.cloud.sig===sig)continue;
+      if(!set.cloud){set.cloud={id:uuid(),user:me,at:null,sig:null};saveSetlists()}
+      const c=set.cloud,row=c.at?await api.update(c.id,c.at,{name,songs}):await api.add(c.id,name,songs);
+      if(row&&set.cloud===c)Object.assign(c,{at:row.updated_at,sig});if(!still())break}
+  }catch(e){} // offline, or the server isn't updated yet: the next check catches up
+  finally{MS.busy=false;saveSetlists();renderSetlists()}}
 $('#slShare').onclick=async()=>{const api=teamApi(),set=curSet,b=$('#slShare');if(!api||!api.canEdit()||set.team)return;b.disabled=true;
   try{const list=teamSongs(set),row=await api.create(set.name,list);
-    set.team={id:row.id,branch:row.branch_id,at:row.updated_at,songs:list.map(x=>({title:x.title,info:x.info}))};set.team.sig=teamSig(set,list);
-    $('#slMenuBox').hidden=true;saveSetlists();renderSetlists();status(`Shared “${set.name}” with the ${api.branchName()} team. Everyone there sees it in their setlist list.`)}
+    mineForget(set);delete set.cloud;set.arrSel=set.arrSel||{};for(const x of library.values())if(set.ids.includes(x.id)&&!set.arrSel[x.id])set.arrSel[x.id]=selFor(set,ownVer(x));
+    setTeam(set,row,list);set.team.sig=teamSig(set,list);if(set===curSet){for(const x of songs)enterShared(x,set);slTab='shared';slLast.shared=set.id}keepOne(); // it's the team's now
+    $('#slMenuBox').hidden=true;saveSetlists();renderSetlists();status(`Shared “${set.name}” with the ${api.branchName()} team. Everyone there sees it under Shared.`)}
   catch(e){status(`Couldn’t share “${set.name}” with the team. Check the internet connection and try again.`)}finally{b.disabled=false}};
-window.addEventListener('trax-team',()=>{if(curSet){renderSetlists();teamSync(true)}});
+window.addEventListener('trax-team',()=>{if(curSet){renderSetlists();teamSync(true);mineSync()}});
 window.addEventListener('focus',()=>teamSync(false));
-setInterval(()=>{if(document.visibilityState==='visible')teamSync(true)},60e3);
+setInterval(()=>{if(document.visibilityState==='visible'){teamSync(true);mineSync()}},60e3);
 
 /* Narrow windows: Setlist and Pad open as panels. */
 function drawer(which){const cls=which==='set'?'showSet':'showPad',other=which==='set'?'showPad':'showSet',on=!document.body.classList.contains(cls);
@@ -2959,10 +3107,9 @@ function setEditing(on){document.body.classList.toggle('editing',on);$('#editBtn
 $('#editBtn').onclick=()=>setEditing(!document.body.classList.contains('editing'));
 function applyLock(on,quiet){lockState.on=on;saveLock();if(on)setEditing(false);document.body.classList.toggle('sunday',on);
   $('#lockBtn').setAttribute('aria-pressed',on);$('#lockLbl').textContent=on?'Sunday mode on':'Sunday mode';renderSetlist()}
-// Team sign-in (team.js): team members play setlists only, so Sunday mode stays on for them.
-let roleLock=false;
-window.__traxTeam={lock(on){roleLock=on;$('#lockBtn').classList.toggle('rolelock',on);if(on&&!lockState.on)applyLock(true)},status:t=>status(t)};
-$('#lockBtn').onclick=()=>{if(roleLock){status('Team members play the setlists. Editing is for worship leaders and pastors.');return}
+// For team.js: messages, and taking the shared setlists off this device (false while one is playing).
+window.__traxTeam={status:t=>status(t),leave(){if(T.playing&&curSet.team)return false;dropShared(setlists.filter(x=>x.team));return true}};
+$('#lockBtn').onclick=()=>{
   if(!lockState.on){applyLock(true);return}
   if(!lockState.pin){applyLock(false);return}
   $('#pinIn').value='';$('#pinMsg').textContent='';try{$('#pinDlg').showModal()}catch(e){$('#pinDlg').setAttribute('open','')}$('#pinIn').focus()};
@@ -2994,6 +3141,7 @@ renderMainPC();
 const SHARE_WHY={nosong:'its folder wasn’t found in the library folder',nofolder:'the library folder isn’t there any more',write:'the file couldn’t be written',bad:'the song info couldn’t be saved'};
 const shareTimers=new Map();
 function shareSave(s){ // main computer: update the song's info file in the synced library folder
+  if(s&&s.home&&isMain())s.home=verOf(s); // the main computer's saves are everyone's, so they're its own version too
   if(!s||!isMain()||!SHARE.folder||!(WD&&WD.saveSongInfo))return;clearTimeout(shareTimers.get(s.id));
   shareTimers.set(s.id,setTimeout(async()=>{shareTimers.delete(s.id);
     try{const r=await WD.saveSongInfo(s.title,songInfo(s));if(r&&!r.ok)status(`Saved here, but couldn’t update “${s.title}” in the shared library: ${SHARE_WHY[r.reason]||'something went wrong'}.`)}
@@ -3042,7 +3190,8 @@ const TOUR=[
   ['#cQuant','Jump','When a section you tap starts: at the end of the current section, at the next bar, or straight away.'],
   [['#songs','#tgSet'],'Setlist','Tap a song to open it. Drag ⋮⋮ to change the order. The light shows green when a song is loaded and ready. The button beside each song sets what happens when it ends: stop, go straight on, or fade into the next.'],
   [['#openAdd','#tgSet'],'Add a song','Add stems from files, a folder or a ZIP, or pick a song from the shared track library. You choose whether to find the markers now or later.'],
-  [['#slMenu','#tgSet'],'Setlist menu','Make, rename or delete setlists, share one with your church team, and save or open setlist files to share them with another computer.'],
+  [['#slTabs','#tgSet'],'Shared and My setlists','Shared has your church’s setlists: type your branch code once, no sign-in needed. If you change one, only your device changes. My setlists are your own, for practice.'],
+  [['#slMenu','#tgSet'],'Setlist menu','Make, rename or delete setlists, copy a shared one to change it, share one with your church team, and save or open setlist files to share them with another computer.'],
   ['#ktBar','Key and tempo','Change the key and tempo, even while the song is playing.'],
   [['#aiOpen','#tgSet'],'Setlist helper','Suggests an order for your setlist, or builds one from your library. With a Claude API key in Settings, you can also chat with the AI helper to plan a service.'],
   ['#editBtn','Edit song','Shows the tools for markers, arrangements, zoom and song details. Press Done editing when you’re finished.'],
@@ -3053,7 +3202,7 @@ const TOUR=[
   ['#fadeBtn','Fade out','Fades the song out over the time you choose, then stops.'],
   ['.mastercol','Master volume and output','The overall volume and the audio device. Stereo or split left/right for Main and IEM is in Settings.'],
   ['#lockBtn','Sunday mode','Locks editing so nothing gets changed by accident during the service. Playing and adding songs still work.'],
-  ['#midiOpen','Settings','Team sign-in, audio routing, test tones, voice cues, the AI helper key, the guide voice, foot pedals, MIDI and the Sunday mode PIN.'],
+  ['#midiOpen','Settings','Your branch code and team sign-in, audio routing, test tones, voice cues, the AI helper key, the guide voice, foot pedals, MIDI and the Sunday mode PIN.'],
   ['#pdChip','Foot pedal','Lights up each time you press a pedal and says what it did. Tap it to choose what each pedal does.'],
   ['#vcChip','Voice cues','Shows when the app is listening for the leader. It lights up green when it hears a cue like “Trax, chorus”.'],
   ['#helpBtn','Help','Takes this tour again any time.'],
@@ -3782,17 +3931,18 @@ async function boot(){
   if(ok){try{pendingInfo=(await DB.get('meta','pending-info'))||{}}catch(e){}}
   if(ok){try{padBytes=(await DB.get('meta','pads-custom'))||{}}catch(e){}}renderPadInfo();
   padSrc(); // have the pad ready before anyone taps a key
-  if(ok){try{order=await DB.get('meta','order');saved=await DB.get('meta','setlists');(await DB.all('songs')).forEach(r=>recs[r.id]=r)}catch(e){}
+  if(ok){try{order=await DB.get('meta','order');saved=await DB.get('meta','setlists');(await DB.all('songs')).forEach(r=>recs[r.id]=r);MS.ok=true}catch(e){}
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
   DEMOS.forEach((_,i)=>{const sg=demoSong(i),r=recs[sg.id];if(r){sg.sections=r.sections;sg.midiPC=r.midiPC??null;sg.baseKT=r.baseKT||null;sg.mineKT=r.mineKT||null;sg.base=orderIn(r.base,r.baseCut);sg.mine=orderIn(r.mine||r.arr,r.mineCut);sg.semis=r.semis||0;sg.tempo=r.tempo||1;sg.tracks=r.mix.map(m=>({...m,buffer:null}))}library.set(sg.id,sg)});
   for(const r of Object.values(recs))if(!/^demo-\d+$/.test(r.id))library.set(r.id,{midiPC:r.midiPC??null,pp:r.pp||null,peaksSaved:r.peaks||null,baseKT:r.baseKT||null,mineKT:r.mineKT||null,base:orderIn(r.base,r.baseCut),mine:orderIn(r.mine||r.arr,r.mineCut),id:r.id,title:r.title,key:r.key,bpm:r.bpm,beats:r.beats,offset:r.offset||0,semis:r.semis||0,tempo:r.tempo||1,sections:r.sections||[],duration:r.duration,stemCount:r.stemCount,def:null,ready:false,tracks:r.mix.map(m=>({...m,buffer:null}))});
   if(saved&&Array.isArray(saved.list)&&saved.list.length){setlists=saved.list;curSet=setlists.find(x=>x.id===saved.cur)||setlists[0]}
   else{setlists=[{id:'l1',name:'My setlist',ids:Array.isArray(order)?order.filter(id=>library.has(id)):DEMOS.map((_,i)=>'demo-'+i),end:'stop',fade:6}];curSet=setlists[0]}
-  for(const l of setlists){l.ids=l.ids.filter(id=>library.has(id));if(!l.trans){l.trans=Object.fromEntries(l.ids.map(id=>[id,l.end||'stop']))}delete l.end;l.fade=l.fade||6}
+  for(const l of setlists){l.ids=l.ids.filter(id=>library.has(id));if(!l.trans){l.trans=Object.fromEntries(l.ids.map(id=>[id,l.end||'stop']))}delete l.end;l.fade=l.fade||6;
+    if(l.team&&!l.team.base){l.team.base=setBase(l);if(!l.team.dirty)l.team.at=null}} // shared before My changes existed: fetch it again in full
   if(!ok)status('Saving is unavailable here, so changes last until you close the app.');
   listOutputs();
   let start=0;try{const r=JSON.parse(localStorage.getItem('cueline-resume')||'null');if(r&&r.set===curSet.id){const k=curSet.ids.filter(id=>library.has(id)).indexOf(r.song);if(k>=0){start=k;resumeAt={id:r.song,pos:+r.pos||0}}}}catch(e){}
-  useSetlist(curSet,start);requestAnimationFrame(frame);setTimeout(()=>teamSync(true),1500);renderFMk();applyLock(lockState.on,true);
+  useSetlist(curSet,start);requestAnimationFrame(frame);setTimeout(()=>{teamSync(true);mineSync()},1500);renderFMk();applyLock(lockState.on,true);
   try{if(!localStorage.getItem('cueline-welcomed'))setTimeout(()=>{try{$('#welcomeDlg').showModal()}catch(e){}},600)}catch(e){}
 }
 /* ---------- practice MP3s (practice.js): what it needs from the app ---------- */
@@ -3800,7 +3950,7 @@ window.__traxPractice={$,esc,fmtLen,safeName,playing:()=>T.playing,
   freeMemory:()=>trimMemory([songs[cur]],4e8), // room for the mix
   setlist:()=>{const all=setRows();return{name:curSet.name,missing:all.filter(r=>r.p).length,songs:all.map((r,i)=>({song:r.s,n:i+1})).filter(r=>r.song)}},
   /* How this setlist plays the song: key, tempo, and the stretches of the recording in playing order (seconds in the recording). */
-  plan(s){const kt=(s!==songs[cur]&&ktOf(s))||curKT(s),r=rate(s),view=arrView(s),spans=[];
+  plan(s){const kt=(s!==songs[cur]&&!s.home&&ktOf(s))||curKT(s),r=rate(s),view=arrView(s),spans=[];
     for(const x of view?view.segs:[{start:0,end:pdur(s)}]){const a=x.start*r,b=x.end*r,l=spans[spans.length-1];if(l&&Math.abs(l[1]-a)<1e-3)l[1]=b;else spans.push([a,b])}
     const bpm=Math.round(s.bpm*kt.tempo*10)/10;
     return{semis:kt.semis||0,tempo:kt.tempo||1,key:transKey(s.key,kt.semis||0),bpm,spans,length:spans.reduce((n,[a,b])=>n+b-a,0)/(kt.tempo||1)}},
@@ -3820,7 +3970,7 @@ boot();
   const MOVES=[['.app>header .readout','#phTrans'],['.app>header .transport','#phTrans'],['.app>header .fadegrp','#phTrans'],
     ['.app>header .chips','#phSheetBody'],['.app>header .barright','#phSheetBody']];
   function phInfo(){if(!on)return;const s=songs[cur],t=$('#phTitle'),sub=$('#phSub'),tab=document.body.dataset.ptab;
-    if(tab==='set'){t.textContent=$('#slSel').selectedOptions[0]?$('#slSel').selectedOptions[0].textContent:'Setlist';sub.textContent=`${songs.length} song${songs.length===1?'':'s'}`;return}
+    if(tab==='set'){const none=slTab!==tabOf(curSet);t.textContent=none?'Shared setlists':curSet.name;sub.textContent=none?'':`${songs.length} song${songs.length===1?'':'s'}`;return}
     if(tab==='pad'){t.textContent='Ambient pad';sub.textContent=$('#padFollow').checked?'Following each song’s key':'';return}
     if(!s){t.textContent='Cue Trax';sub.textContent='Add a song in Setlist';return}
     t.textContent=s.title;sub.textContent=`Song ${cur+1} of ${songs.length} · ${playKey(s)} · ${playBpm(s)} bpm`+(tab==='mix'?` · ${s.tracks.length} stems`:'')}

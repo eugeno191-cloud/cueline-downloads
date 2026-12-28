@@ -3,7 +3,8 @@
    there (names, roles, setlists); stems stay in the SharePoint library.
 
    Roles: super_admin (gene, every branch), pastor (branch admin), leader (edits setlists and arrangements),
-   member (plays setlists, no editing). The database checks every action; this file only shows what's allowed.
+   member (plays the shared setlists; their own changes stay on their device). The database checks every action;
+   this file only shows what's allowed. A branch code follows one branch's shared setlists with no login at all.
 
    Where the server is set: "team" in library.json of the public downloads repository ({url, key, required}),
    or Settings > Team sign-in on this computer (for testing). With neither, the app works as before.
@@ -12,7 +13,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const K = { sess: 'cueline-team-session', me: 'cueline-team-me', cfg: 'cueline-team-cfg', skip: 'cueline-team-skip', backup: 'cueline-team-backup', home: 'cueline-team-home' };
+  const K = { sess: 'cueline-team-session', me: 'cueline-team-me', cfg: 'cueline-team-cfg', skip: 'cueline-team-skip', backup: 'cueline-team-backup', home: 'cueline-team-home', follow: 'cueline-team-follow' };
   const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const DESK = window.cuelineDesktop || null;
@@ -28,9 +29,10 @@
     sign_in_failed: 'Wrong password', password_changed: 'Changed password', password_reset: 'Reset password with a code',
     reset_code_made: 'Reset code made', joined: 'Joined', invited: 'Invited', role_changed: 'Role changed', moved: 'Moved branch',
     account_disabled: 'Account turned off', account_enabled: 'Account turned on', removed: 'Removed from team',
+    branch_code_reset: 'New branch code made',
   };
 
-  const T = { cfg: null, sess: load(K.sess), me: load(K.me), online: true, view: 'signin', busy: false, tab: 'account', branch: '', data: {} };
+  const T = { cfg: null, sess: load(K.sess), me: load(K.me), online: true, view: 'signin', busy: false, tab: 'account', branch: '', data: {}, follow: load(K.follow), stamp: null };
 
   /* ---------- Server settings ---------- */
   // The AMC team server (Supabase project "Cue Tracks", free plan). The key is the public one; the database rules
@@ -92,6 +94,7 @@
   /* ---------- Messages people understand ---------- */
   function say(e) {
     const c = (e && e.code || '').toLowerCase(), m = String(e && e.message || e || '');
+    if (c === 'pgrst202' || c === 'pgrst205' || c === '42p01') return 'This part of the team server isn’t switched on yet. Ask gene to update it.';
     if (c === 'invalid_credentials' || /invalid login credentials/i.test(m)) return 'That email and password don’t match.';
     if (c === 'user_banned' || /banned/i.test(m)) return 'This account is turned off. Ask your pastor.';
     if (c === 'email_not_confirmed') return 'Please confirm your email first (check your inbox), then sign in.';
@@ -119,13 +122,10 @@
   }
   function greet() { if (T.me && window.__traxTeam) window.__traxTeam.status(`Signed in as ${T.me.full_name || T.me.email} · ${T.me.branch || 'All branches'}`); }
 
-  // Team members play setlists; editing is for worship leaders, pastors and gene.
+  // Tells the setlist panel when the person, their role or the branch they follow changes.
   function applyRole() {
-    const hook = window.__traxTeam;
-    const playOnly = !!(T.me && T.me.role === 'member');
-    if (hook) hook.lock(playOnly);
-    const key = T.me && T.sess ? T.me.user_id + '|' + T.me.role + '|' + setlistBranch() + '|' + T.me.disabled : '';
-    if (key !== T.lastKey) { T.lastKey = key; setTimeout(() => window.dispatchEvent(new Event('trax-team')), 0); }
+    const key = (T.me && T.sess ? T.me.user_id + '|' + T.me.role + '|' + T.me.disabled : '') + '|' + sharedBranch();
+    if (key !== T.lastKey) { T.lastKey = key; T.stamp = null; setTimeout(() => window.dispatchEvent(new Event('trax-team')), 0); }
     settingsStatus();
   }
   function setOnline(on) {
@@ -198,7 +198,7 @@
     if (!T.online && mustSignIn()) { closeGate(); return; } // offline: never block Sunday
     save(K.skip, Date.now()); closeGate();
   };
-  const mustSignIn = () => !!(T.cfg && T.cfg.required && T.online);
+  const mustSignIn = () => !!(T.cfg && T.cfg.required && T.online && !following());
   function openGate(auto) {
     if (!T.cfg) return;
     T.view = T.sess && !T.me ? 'joincode' : 'signin';
@@ -215,7 +215,7 @@
     html: `<form id="tmF"><label class="range" style="margin:0">Email<input type="email" id="tmEmail" autocomplete="username" required></label>
       <label class="range" style="margin:0">Password<input type="password" id="tmPw" autocomplete="current-password" required></label>
       <p class="tmerr" id="tmErr"></p><button class="btn primary" id="tmGo">Sign in</button></form>
-      <div class="tmlinks"><button class="linkbtn" data-v="join">First time? Use an invite code</button><button class="linkbtn" data-v="forgot">Forgot password?</button><button class="linkbtn" data-v="emailcode">Email me a sign-in code</button></div>`,
+      <div class="tmlinks"><button class="linkbtn" data-v="join">First time? Use an invite code</button><button class="linkbtn" data-v="forgot">Forgot password?</button><button class="linkbtn" data-v="emailcode">Email me a sign-in code</button><button class="linkbtn" data-v="branchcode">Just have a branch code? No sign-in needed</button></div>`,
     submit: async () => {
       const email = $('#tmEmail').value.trim(), password = $('#tmPw').value;
       try { keep(await call('/auth/v1/token?grant_type=password', { body: { email, password }, auth: false })); }
@@ -225,6 +225,14 @@
       }
       await afterSignIn('sign_in');
     },
+  });
+  V.branchcode = () => ({
+    title: 'Enter your branch code',
+    sub: 'You get your church’s shared setlists on this device. No email, password or account.',
+    html: `<form id="tmF"><label class="range" style="margin:0">Branch code<input type="text" id="tmCode" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. OKLA-7KQ2M9XD"></label>
+      <p class="tmerr" id="tmErr"></p><button class="btn primary" id="tmGo">Get the setlists</button></form>
+      <div class="tmlinks"><button class="linkbtn" data-v="signin">Sign in with an account instead</button></div>`,
+    submit: async () => { await followCode($('#tmCode').value); closeGate(); },
   });
   V.emailcode = () => {
     const sent = T.extra.sent;
@@ -435,10 +443,13 @@
         <div><small class="note">Role</small><div>${esc(ROLE[m.role])}</div></div>
         <div><small class="note">Branch</small><div>${esc(m.branch || 'All branches')}</div></div>
       </div>
-      <p class="note">${m.role === 'member' ? 'Team members play the branch’s setlists. Editing songs and setlists is for worship leaders and pastors.' : m.role === 'leader' ? 'Worship leaders edit the branch’s setlists and arrangements.' : m.role === 'pastor' ? 'As pastor you invite worship leaders and team members, and can reset their passwords.' : 'As super admin you see every branch, everyone’s sign-in activity, and can reset or turn off any account.'}</p>
+      <p class="note">${m.role === 'member' ? 'You get your branch’s shared setlists. Changes you make to them stay on this device. Your own setlists are backed up to this account and show on your other devices.' : m.role === 'leader' ? 'Worship leaders share setlists with the branch and edit them.' : m.role === 'pastor' ? 'As pastor you invite worship leaders and team members, and can reset their passwords.' : 'As super admin you see every branch, everyone’s sign-in activity, and can reset or turn off any account.'}</p>
       ${m.role === 'super_admin' ? `<h4 class="sub">Your church’s setlists</h4>
       <p class="note" style="margin:0">Team setlists in the Setlist panel come from this branch only. Other branches’ setlists never show there.</p>
       <div class="tmrow"><select id="tmHome" style="flex:1;min-width:180px"><option value="">Loading…</option></select></div>` : ''}
+      ${m.role !== 'member' ? `<h4 class="sub">Branch code</h4>
+      <p class="note" style="margin:0">Send this to your team. They type it in Cue Trax and get the shared setlists without signing in. They can’t change what you shared.</p>
+      <div class="tmrow" id="tmCodeRow"><span class="note">Loading…</span></div>` : ''}
       <h4 class="sub">Your name</h4>
       <div class="tmrow"><input type="text" id="tmMyName" value="${esc(m.full_name || '')}" style="flex:1;min-width:180px"><button class="btn" id="tmSaveName">Save</button></div>
       <h4 class="sub">Change password</h4>
@@ -458,9 +469,30 @@
     const home = $('#tmHome', b);
     if (home) {
       branchOptions(setlistBranch()).then((h) => { home.innerHTML = '<option value="">Choose your branch…</option>' + h; home.value = setlistBranch() || ''; }).catch((e) => foot(say(e)));
-      home.onchange = () => { save(K.home, home.value || null); save(K.home + '-name', home.value ? home.selectedOptions[0].textContent : null); applyRole(); foot(home.value ? 'Team setlists now come from ' + home.selectedOptions[0].textContent + '.' : '', true); };
+      home.onchange = () => { save(K.home, home.value || null); save(K.home + '-name', home.value ? home.selectedOptions[0].textContent : null); applyRole(); drawCode(); foot(home.value ? 'Team setlists now come from ' + home.selectedOptions[0].textContent + '.' : '', true); };
     }
+    drawCode();
     $('#tmSignOut', b).onclick = async () => { await signOut(); $('#tmClose').click(); if (T.cfg && T.cfg.required) openGate(false); };
+  }
+
+  // My account: the branch's code, with Copy message and (pastors and gene) New code.
+  async function drawCode() {
+    const row = $('#tmCodeRow'); if (!row) return;
+    const branch = setlistBranch(), name = setlistsApi.branchName();
+    if (!branch) { row.innerHTML = '<span class="note">Choose your branch above to see its code.</span>'; return; }
+    const paint = (code) => {
+      row.innerHTML = `<span class="tmcode" id="tmBrCode">${esc(code)}</span><button class="btn primary" id="tmBrCopy">Copy message</button>${isAdmin() ? '<button class="btn" id="tmBrNew">New code</button>' : ''}`;
+      $('#tmBrCopy', row).onclick = async () => {
+        const msg = `Get the ${name} setlists on Cue Trax:\n1. Open https://eugeno191-cloud.github.io/cueline-downloads/ and get the app, or open it on your phone.\n2. In the Setlist panel tap Shared, then Enter branch code.\n3. Type ${code}\nNo sign-in needed.`;
+        try { await navigator.clipboard.writeText(msg); foot('Message copied. Paste it into your team’s chat.', true); } catch (e) { foot('Couldn’t copy. Type out the code instead.'); }
+      };
+      const nw = $('#tmBrNew', row); if (nw) nw.onclick = () => {
+        if (!confirmInline(nw, 'Make a new code? The old one stops working, and everyone needs the new one to keep getting updates.')) return;
+        guarded(async () => { paint(await rpc('tracks_reset_branch_code', { p_branch: branch })); }, 'New code made. Send it to your team.');
+      };
+    };
+    try { const code = await rpc('tracks_branch_code', { p_branch: branch }); if (row.isConnected && branch === setlistBranch()) paint(code); }
+    catch (e) { row.innerHTML = `<span class="note">${esc(say(e))}</span>`; }
   }
 
   async function branchOptions(sel, withAll) {
@@ -655,9 +687,13 @@
   function settingsSection() {
     const list = $('#midiDlg .vd-list'); if (!list) return;
     const m = load(K.cfg) || {};
-    const sec = el(`<details class="sgrp" id="tmSet"><summary class="sethead">Team sign-in <span class="note" id="tmSetSum"></span></summary><div class="sbody">
+    const sec = el(`<details class="sgrp" id="tmSet"><summary class="sethead">Team <span class="note" id="tmSetSum"></span></summary><div class="sbody">
       <p class="note" id="tmSetWho"></p>
       <div class="offrow"><button class="btn primary" id="tmSetGo">Sign in</button><button class="btn" id="tmSetOut" hidden>Sign out</button></div>
+      <div id="tmFolBox" style="display:grid;gap:8px"><h4 class="sub" style="margin:6px 0 0">Branch code</h4>
+      <p class="note" id="tmFolWho" style="margin:0"></p>
+      <form class="tmrow" id="tmFolForm" style="margin:0"><input type="text" id="tmFolCode" aria-label="Branch code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. OKLA-7KQ2M9XD" style="flex:1;min-width:150px"><button class="btn" id="tmFolGo">Get setlists</button></form>
+      <div class="tmrow"><button class="btn" id="tmFolStop" hidden>Stop following</button><span class="note" id="tmFolMsg" role="status"></span></div></div>
       <details class="tmserver"><summary class="note">Team server (for testing)</summary>
       <div style="display:grid;gap:8px;margin-top:8px">
       <p class="note" style="margin:0">The address normally comes with the app; fill these in only to test another team server.</p>
@@ -668,6 +704,18 @@
     const closeSettings = () => { const d = $('#midiDlg'); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     $('#tmSetGo').onclick = () => { closeSettings(); if (T.me && T.sess) openTeam(); else openGate(false); };
     $('#tmSetOut').onclick = async () => { await signOut(); applyRole(); if (T.cfg && T.cfg.required) { closeSettings(); openGate(false); } };
+    $('#tmFolForm').onsubmit = async (e) => {
+      e.preventDefault(); const go = $('#tmFolGo'), msg = $('#tmFolMsg'); go.disabled = true; msg.textContent = 'Checking…';
+      try { await followCode($('#tmFolCode').value); $('#tmFolCode').value = ''; msg.textContent = 'Done. The setlists are under Shared in the Setlist panel.'; }
+      catch (x) { msg.textContent = say(x); }
+      finally { go.disabled = false; }
+    };
+    $('#tmFolStop').onclick = (e) => {
+      const b = e.currentTarget, msg = $('#tmFolMsg');
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to stop'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Stop following'; }, 4000); return; }
+      if (window.__traxTeam && !window.__traxTeam.leave()) { msg.textContent = 'Stop the music first.'; return; }
+      setFollow(null); msg.textContent = 'The shared setlists were taken off this device. Any you had changed are in My setlists.';
+    };
     $('#tmSetSave').onclick = () => {
       const url = $('#tmSetUrl').value.trim(), key = $('#tmSetKey').value.trim();
       if (url && !OK_URL.test(url)) { $('#tmSetMsg').textContent = 'The URL looks like https://xxxx.supabase.co'; return; }
@@ -682,10 +730,16 @@
     const sum = $('#tmSetSum'); if (!sum) return;
     const who = $('#tmSetWho'), go = $('#tmSetGo'), out = $('#tmSetOut');
     const inn = !!(T.me && T.sess);
-    sum.textContent = !T.cfg ? 'Not set up' : inn ? (T.online ? 'Signed in' : 'Signed in · offline') : (T.online ? 'Not signed in' : 'Offline');
+    sum.textContent = !T.cfg ? 'Not set up' : inn ? (T.online ? 'Signed in' : 'Signed in · offline') : following() ? T.follow.branch : (T.online ? 'Not signed in' : 'Offline');
     who.textContent = !T.cfg ? 'No team server is set up for this copy of Cue Trax.'
       : inn ? `${T.me.full_name || T.me.email} · ${ROLE[T.me.role] || ''} · ${T.me.branch || 'All branches'}`
-      : 'Sign in to your church team to get its setlists. Everything on this device works without signing in.';
+      : 'An account is optional. It backs up your own setlists and shows them on your other devices. Worship leaders and pastors sign in to share setlists.';
+    const own = !!setlistBranch(), f = T.follow;
+    $('#tmFolBox').hidden = !T.cfg || own; // signed in to a branch: its setlists come with the account
+    $('#tmFolWho').textContent = !f ? 'Type the code from your worship leader or pastor to get your church’s shared setlists. No sign-in needed.'
+      : f.stale ? `The ${f.branch} code was changed. Ask your worship leader or pastor for the new one to keep getting updates.`
+      : `This device gets the ${f.branch} setlists.`;
+    $('#tmFolStop').hidden = !f;
     go.hidden = !T.cfg;
     go.textContent = inn ? (T.me.role === 'member' || T.me.role === 'leader' ? 'My account' : 'My account and team') : 'Sign in';
     out.hidden = !inn;
@@ -693,7 +747,7 @@
   function reconfigure() {
     const before = T.cfg && T.cfg.url;
     T.cfg = pickCfg();
-    if ((T.cfg && T.cfg.url) !== before) { forget(); }
+    if (before && (T.cfg && T.cfg.url) !== before) { T.stamp = null; forget(); }
     applyRole(); start(false);
   }
 
@@ -718,6 +772,7 @@
       }
       return;
     }
+    if (following()) return; // a branch code is enough: don't ask for a sign-in
     const skipped = load(K.skip);
     if (T.cfg.required || !skipped || Date.now() - skipped > 7 * 864e5) {
       const up = await ping;
@@ -742,20 +797,57 @@
     if (!T.me || T.me.disabled) return '';
     return T.me.branch_id || (T.me.role === 'super_admin' ? load(K.home) || '' : '');
   }
+  // The branch this device follows with a branch code: {code, branch_id, branch, stale}. Read-only, no login.
+  // "stale" means the code was changed; the setlists already here stay, so nothing vanishes before a service.
+  function following() { return !!(T.follow && T.follow.code && !T.follow.stale); }
+  function sharedBranch() { return setlistBranch() || (following() ? T.follow.branch_id : ''); }
+  function setFollow(f) { T.follow = f; T.stamp = null; save(K.follow, f); applyRole(); settingsStatus(); }
+  async function followCode(code) {
+    code = String(code || '').trim();
+    if (!code) throw new Error('Type your branch code first.');
+    const r = await rpc('tracks_follow', { p_code: code, p_stamp: null }, false);
+    if (!r) throw new Error('That branch code isn’t right. Check it with your worship leader or pastor.');
+    save(K.skip, Date.now());
+    setFollow({ code, branch_id: r.branch_id, branch: r.branch });
+    return r;
+  }
+  // Returns null when nothing changed since the setlists were last taken in (see seen()).
+  async function followList() {
+    const f = T.follow, r = await rpc('tracks_follow', { p_code: f.code, p_stamp: T.stamp }, false);
+    if (T.follow !== f) return null;
+    if (!r) { setFollow({ ...f, stale: true }); return null; }
+    if (r.branch !== f.branch) { f.branch = r.branch; save(K.follow, f); }
+    T.newStamp = r.stamp;
+    return r.setlists;
+  }
   const SL = '/rest/v1/tracks_setlists';
   const COLS = 'select=id,branch_id,name,songs,updated_at';
   const RET = { Prefer: 'return=representation' };
   const setlistsApi = {
-    branch: setlistBranch,
-    branchName: () => (T.me && T.me.branch) || (T.data.branches || []).find((b) => b.id === setlistBranch())?.name || load(K.home + '-name') || 'your church',
+    branch: sharedBranch,
+    branchName: () => (!setlistBranch() && T.follow ? T.follow.branch : null) || (T.me && T.me.branch) || (T.data.branches || []).find((b) => b.id === setlistBranch())?.name || load(K.home + '-name') || 'your church',
     canEdit: () => !!(T.me && !T.me.disabled && T.me.role !== 'member' && setlistBranch()),
-    list: () => call(`${SL}?${COLS}&branch_id=eq.${encodeURIComponent(setlistBranch())}&order=updated_at.desc`, { method: 'GET' }),
+    stale: () => !!(T.follow && T.follow.stale && !setlistBranch()),
+    seen: () => { if (!setlistBranch() && T.newStamp) T.stamp = T.newStamp; }, // the app has taken in the last list
+    list: () => !setlistBranch() ? followList() : call(`${SL}?${COLS}&branch_id=eq.${encodeURIComponent(setlistBranch())}&order=updated_at.desc`, { method: 'GET' }),
     create: async (name, songs) => (await call(`${SL}?${COLS}`, { body: { branch_id: setlistBranch(), name, songs }, headers: RET }))[0],
     // Saves only if nobody else changed it since `at`; returns null when someone did.
     update: async (id, at, patch) => (await call(`${SL}?${COLS}&id=eq.${encodeURIComponent(id)}&updated_at=eq.${encodeURIComponent(at)}`, { method: 'PATCH', body: patch, headers: RET }))[0] || null,
     remove: (id) => call(`${SL}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }),
   };
 
-  window.traxTeam = { get me() { return T.me; }, get signedIn() { return !!(T.sess && T.me); }, get online() { return T.online; }, rpc, call, open: openTeam, signIn: () => openGate(false), canEdit: () => !T.me || T.me.role !== 'member', setlists: setlistsApi };
+  /* ---------- My setlists, backed up to the person's own account ---------- */
+  const MY = '/rest/v1/tracks_my_setlists', MCOLS = 'select=id,name,songs,updated_at';
+  const mineApi = {
+    user: () => (T.sess && T.me && !T.me.disabled ? T.me.user_id : ''),
+    index: () => call(`${MY}?select=id,updated_at,deleted`, { method: 'GET' }),
+    get: (ids) => call(`${MY}?${MCOLS}&deleted=is.false&id=in.(${ids.map(encodeURIComponent).join(',')})`, { method: 'GET' }),
+    add: async (id, name, songs) => (await call(`${MY}?${MCOLS}`, { body: { id, name, songs }, headers: RET }))[0],
+    // Saves only if another device didn't change it since `at`; returns null when one did.
+    update: async (id, at, patch) => (await call(`${MY}?${MCOLS}&id=eq.${encodeURIComponent(id)}&updated_at=eq.${encodeURIComponent(at)}`, { method: 'PATCH', body: patch, headers: RET }))[0] || null,
+    remove: (id) => call(`${MY}?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: true } }),
+  };
+
+  window.traxTeam = { get me() { return T.me; }, get signedIn() { return !!(T.sess && T.me); }, get online() { return T.online; }, rpc, call, open: openTeam, signIn: () => openGate(false), enterCode: () => show('branchcode'), setlists: setlistsApi, mine: mineApi };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start(false)); else setTimeout(() => start(false), 0);
 })();
