@@ -882,7 +882,13 @@
     canEdit: () => !!(T.me && !T.me.disabled && T.me.role !== 'member' && setlistBranch()),
     stale: () => !!(T.follow && T.follow.stale && !setlistBranch()),
     seen: () => { if (!setlistBranch() && T.newStamp) T.stamp = T.newStamp; }, // the app has taken in the last list
-    list: () => !setlistBranch() ? followList() : call(`${SL}?${COLS}&branch_id=eq.${encodeURIComponent(setlistBranch())}&order=updated_at.desc`, { method: 'GET' }),
+    // have: [id, updated_at] of the setlists the app has. Returns null when that's still what the team has.
+    list: async (have) => {
+      if (!setlistBranch()) return followList();
+      const q = `&branch_id=eq.${encodeURIComponent(setlistBranch())}&order=updated_at.desc`;
+      const now = await call(`${SL}?select=id,updated_at${q}`, { method: 'GET' }), key = (l) => l.map(String).sort().join('|');
+      return key(now.map((r) => [r.id, r.updated_at])) === key(have || []) ? null : call(`${SL}?${COLS}${q}`, { method: 'GET' });
+    },
     create: async (name, songs) => (await call(`${SL}?${COLS}`, { body: { branch_id: setlistBranch(), name, songs }, headers: RET }))[0],
     // Saves only if nobody else changed it since `at`; returns null when someone did.
     update: async (id, at, patch) => (await call(`${SL}?${COLS}&id=eq.${encodeURIComponent(id)}&updated_at=eq.${encodeURIComponent(at)}`, { method: 'PATCH', body: patch, headers: RET }))[0] || null,

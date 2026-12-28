@@ -333,6 +333,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .slname input{flex:1 1 120px;width:auto}
 .addlib{display:flex;gap:6px;margin-top:10px}
 .addlib select{flex:1;min-width:0}
+#addHere{margin-bottom:14px}#addHere .addlib{margin-top:6px}
 .btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 50%,var(--line))}
 .btn.danger.arm{background:var(--danger);color:#fff}
 .ktval{font-family:var(--f-display);font-weight:700;font-size:24px;min-width:58px;text-align:center;font-variant-numeric:tabular-nums;background:transparent;border:1px dashed transparent;border-radius:6px;padding:0 6px;height:36px}
@@ -1157,6 +1158,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
   <div class="vd-in">
     <div class="vd-head"><h3 id="addTitle">Add a song</h3></div>
     <div class="vd-list" style="padding-block:12px">
+      <section id="addHere" hidden><h4 class="sub">Songs on this device</h4></section>
       <section class="libbox" id="libBox" aria-labelledby="libTitle">
         <h4 id="libTitle">Shared track library</h4>
         <p class="note" id="libNote">Download a song, then drop it here.</p>
@@ -1305,6 +1307,7 @@ function useSetlist(set,start=0){
   for(const x of library.values())leaveShared(x);
   songs.length=0;for(const id of set.ids){const x=library.get(id);if(x&&!songs.includes(x))songs.push(x)}
   if(set.team)for(const x of songs)enterShared(x,set);
+  if(set.team){teamSync(false);autoGet()}
   renderSetlists();cur=-1;loadSong(songs.length?Math.min(start,songs.length-1):-1);
 }
 function renderSetlists(){
@@ -1317,6 +1320,9 @@ function renderSetlists(){
   $('#slCopy').hidden=!shared;$('#slRen').hidden=shared&&(!edit||own);$('#slDel').hidden=shared&&!edit;
   $('#slOwn').hidden=!own;if(own){const newer=!!(curSet.team.latest||curSet.team.newer);$('#slOwnTxt').textContent=newer?'The team has changed this setlist since.':'Only on this device.';$('#slOwnShare').hidden=!edit||newer}
   const others=[...library.values()].filter(x=>!songs.includes(x));
+  // A shared setlist doesn't offer songs under it: the picker for songs already on this device waits in the Add song window.
+  if(shared!==!!$('#addLib').closest('#addHere')){if(shared)$('#addHere').append($('#addLib'));else $('#setFoot').before($('#addLib'))}
+  $('#addHere').hidden=!shared||!others.length;
   $('#addLib').hidden=!others.length;$('#libSel').innerHTML=others.map(x=>`<option value="${x.id}">${esc(x.title)}${x.def?' (demo)':''}</option>`).join('');
 }
 $('#slSel').addEventListener('change',e=>{const x=setlists.find(q=>q.id===e.target.value);if(x&&x!==curSet){useSetlist(x);persistOrder();status(`Opened the setlist “${x.name}”.`)}});
@@ -1324,7 +1330,7 @@ $('#slSel').addEventListener('change',e=>{const x=setlists.find(q=>q.id===e.targ
    person's own). A tab opens the setlist last used in it. */
 let slTab='mine',slOpts='';const slLast={},tabOf=set=>set.team?'shared':'mine';
 function openTab(t){if(t===slTab)return;$('#slMenuBox').hidden=$('#slNameBox').hidden=true;$('#slMenu').setAttribute('aria-expanded',false);
-  if(tabOf(curSet)===t){slTab=t;renderSetlists();return}
+  if(tabOf(curSet)===t){slTab=t;renderSetlists();autoGet();return}
   const inTab=setlists.filter(x=>tabOf(x)===t),to=inTab.find(x=>x.id===slLast[t])||inTab[0];
   if(!to){slTab=t;renderSetlists();if(window.__phInfo)window.__phInfo();teamSync(true);return}
   if(T.playing){status('Stop the song first, then switch setlists.');return}
@@ -1363,7 +1369,7 @@ $('#slDel').onclick=async e=>{const b=e.currentTarget;
 /* What happens when a song ends is set per song, per setlist: stop, go straight on, or crossfade. */
 const transOf=s=>(curSet&&curSet.trans&&curSet.trans[s.id])||'stop';
 function setTrans(s,v){curSet.trans=curSet.trans||{};curSet.trans[s.id]=v;persistOrder();renderSetlist()}
-$('#libAdd').onclick=()=>{const x=library.get($('#libSel').value);if(!x)return;songs.push(x);persistOrder();renderSetlist();if(cur<0)loadSong(songs.length-1);else warmSong(x);status(`Added “${x.title}” to this setlist.`)};
+$('#libAdd').onclick=()=>{const x=library.get($('#libSel').value);if(!x)return;if($('#addDlg').open)$('#addDlg').close();songs.push(x);persistOrder();renderSetlist();if(cur<0)loadSong(songs.length-1);else warmSong(x);status(`Added “${x.title}” to this setlist.`)};
 
 /* ---------- songs ---------- */
 function demoSong(i){const def=DEMOS[i],L=layout(def);return{id:'demo-'+i,title:def.title,key:def.key,bpm:def.bpm,beats:def.beats,sections:L.secs,duration:L.dur+1.5,def,ready:false,tracks:[]}}
@@ -2285,7 +2291,7 @@ function renderSetlist(){
     <div class="sfoot">${(()=>{const [v,l,t]=T3.find(x=>x[0]===tr);return `<button class="tgl" data-tg="${i}" data-v="${v}" title="${last?'Last song: nothing comes after it':'When it ends: '+t+'. Tap to change.'}" aria-label="When ${esc(s.title)} ends: ${t}. Tap to change." ${last?'disabled':''}><b>${l.split(' ')[0]}</b></button>`})()}
       <button class="ibtn" data-ed="${i}" title="Edit song info" aria-label="Edit ${esc(s.title)}">${PEN}</button><button class="ibtn rm" data-rm="${i}" title="Remove from this setlist (stays in your library)" aria-label="Remove ${esc(s.title)} from this setlist">${BIN}</button></div></li>`}).join('')
     :'<li class="empty">No songs yet.</li>';
-  const missing=DEMOS.some((_,i)=>!songs.some(s=>s.id==='demo-'+i));
+  const missing=!(curSet&&curSet.team)&&DEMOS.some((_,i)=>!songs.some(s=>s.id==='demo-'+i));
   $('#setFoot').innerHTML=missing?'<button class="linkbtn" id="addDemos">Add the demo songs</button>':'';
   if(curSet)renderSetlists();
 }
@@ -2927,17 +2933,19 @@ function openSetlistFile(j){
   try{$('#impDlg').showModal()}catch(e){$('#impDlg').setAttribute('open','')}}
 $('#impClose').onclick=()=>{try{$('#impDlg').close()}catch(e){$('#impDlg').removeAttribute('open')}};
 /* Download a song from the shared track library (desktop app) and add it. It goes into its place in the open setlist. */
-async function fetchFromLibrary(t,say){
+async function fetchFromLibrary(t,say,o={}){ // o.set: the setlist it's for, if another one gets opened meanwhile. o.ready: wait for this before the heavy part
   await loadLibList(false);if(!LIBX.songs)throw new Error('Couldn’t load the shared track library.');
-  const x=CueLibrary.findSong(LIBX.songs,t);if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
+  let x=CueLibrary.findSong(LIBX.songs,t);if(!x&&Date.now()-(LIBX.at||0)>60e3){await loadLibList(true);x=CueLibrary.findSong(LIBX.songs,t)} // it may have been added to the library just now
+  if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
   say('downloading…');const off=DESK.onLibraryProgress(p=>{if(p.total)say(`downloading ${Math.min(99,Math.floor(p.got/p.total*100))}%`)});
   let r;try{r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId})}finally{off()}
   if(!r||!r.ok)throw new Error(`Couldn’t download “${t}”. Try again, or add it with + Add song.`);
+  if(o.ready)await o.ready(say);
   let files=r.files.map(f=>{const file=new File([f.data],f.name);file.zipPath=f.path;return file}),out=[];
   for(const f of files){if(/\.zip$/i.test(f.name))out.push(...await unzip(f));else out.push(f)}
   const audio=out.filter(f=>isAudio(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!audio.length)throw new Error(`Couldn’t find audio for “${t}” in the shared library.`);
   say('adding…');const info=pendingFor(t);ensureAudio();
-  return createSong(makeJob(audio,t,info),info?{title:info.title||t,key:info.key,bpm:info.bpm,beats:info.beats,offset:info.offset}:{title:t})}
+  return createSong(makeJob(audio,t,info),info?{set:o.set,title:info.title&&normTitle(info.title)===normTitle(t)?info.title:t,key:info.key,bpm:info.bpm,beats:info.beats,offset:info.offset}:{set:o.set,title:t})}
 $('#impGet').onclick=async()=>{const btn=$('#impGet');btn.disabled=true;const msg=$('#impMsg');msg.textContent='Loading the song list…';
   await loadLibList(false);if(!LIBX.songs){msg.textContent='Couldn’t load the shared track library. Add the songs with + Add song instead.';btn.disabled=false;return}
   let got=0;
@@ -2952,21 +2960,38 @@ function missRow(p,n,BIN){const busy=GET.k===p.k,t=p.t||(pendingInfo[p.k]&&pendi
   const btn=DESK?`<button class="btn mini" data-get="${esc(p.k)}" ${GET.k&&!busy?'disabled':''} title="Download it from the shared track library">${busy?esc(GET.msg||'…'):'Get from library'}</button>`
     :`<a class="btn mini" href="${esc(LIBRARY.link)}" target="_blank" rel="noopener" title="Open the shared track library, then add the song with + Add song">Get from library ↗</a>`;
   return `<li class="prow"><span class="n">${String(n+1).padStart(2,'0')}</span><b title="${esc(t)}">${esc(t)}</b><small>Not on this computer yet</small><span class="pa">${btn}<button class="ibtn rm" data-prm="${esc(p.k)}" title="Take it off this setlist" aria-label="Take ${esc(t)} off this setlist">${BIN}</button></span></li>`}
-async function getMissing(k){if(!DESK||GET.k)return;const p=(curSet.pending||[]).find(x=>x.k===k);if(!p)return;const t=p.t||(pendingInfo[k]&&pendingInfo[k].title)||k;
+async function getMissing(k,auto){if(!DESK||GET.k)return;const set=curSet,p=(curSet.pending||[]).find(x=>x.k===k);if(!p)return;const t=p.t||(pendingInfo[k]&&pendingInfo[k].title)||k;
   const paint=()=>{const b=$(`#songs [data-get="${CSS.escape(k)}"]`);if(b)b.textContent=GET.msg||'…'};
+  if(!auto){AG.miss.delete(k);noAuto(k,false)}
   GET.k=k;GET.msg='…';renderSetlist();
-  try{const song=await fetchFromLibrary(t,m=>{GET.msg=m;paint()});status(`Added “${song.title}” from the shared library.`)}
-  catch(e){status(e.notFound?`${e.message} Add it with + Add song, or ask gene to add it to the shared library.`:e.message)}
-  finally{GET.k=null;GET.msg='';renderSetlist()}}
+  try{const song=await fetchFromLibrary(t,m=>{GET.msg=m;paint()},{set,ready:auto&&(async say=>{while(T.playing){say('after this song');await new Promise(r=>setTimeout(r,1000))}})});
+    if(set===curSet&&cur<0&&songs.length&&!T.playing)loadSong(0);
+    if(auto){if(song.saving&&!await song.saving||song.unsaved){AG.full=true;status('There’s no room left on this device for more songs, so the rest weren’t downloaded.');return}
+      if(songs[cur]!==song&&!T.playing&&!song.prep)freeSong(song)} // stored now; it's loaded again when it's needed, so a long setlist doesn't fill the memory
+    AG.got=true;status(`Added “${song.title}” from the shared library.`)}
+  catch(e){AG.miss.set(k,Date.now());status(e.notFound?`${e.message} Add it with + Add song, or ask gene to add it to the shared library.`:e.message)}
+  finally{GET.k=null;GET.msg='';renderSetlist();autoGet()}}
+/* An open shared setlist downloads the songs this device doesn't have, one at a time and never starting during a song.
+   One that couldn't be downloaded is tried again after 10 minutes, or as soon as the internet is back. One deleted
+   from this device on purpose stays away until someone presses Get from library. */
+const AG={miss:new Map(),full:false,got:false,timer:0};
+let NO_AUTO=[];try{NO_AUTO=JSON.parse(localStorage.getItem('cueline-no-auto')||'[]')}catch(e){}
+function noAuto(k,on){if(NO_AUTO.includes(k)===on)return;NO_AUTO=NO_AUTO.filter(x=>x!==k);if(on)NO_AUTO.push(k);try{localStorage.setItem('cueline-no-auto',JSON.stringify(NO_AUTO))}catch(e){}}
+function autoGet(){clearTimeout(AG.timer);AG.timer=setTimeout(()=>{
+  if(!DESK||!LIBRARY.link||GET.k||AG.full||T.playing||LIBX.busy!=null||!navigator.onLine||!curSet||!curSet.team||slTab!=='shared'||document.visibilityState!=='visible')return;
+  if($('#impDlg').open||navigator.connection&&navigator.connection.saveData)return;
+  const p=setRows().map(r=>r.p).find(p=>p&&!NO_AUTO.includes(p.k)&&normTitle(p.t||'')===p.k&&!(Date.now()-(AG.miss.get(p.k)||0)<600e3));if(p)getMissing(p.k,true);
+  else if(AG.got){AG.got=false;if(songs[cur])preloadSetlist(songs[cur])}},400)}
+window.addEventListener('online',()=>{AG.miss.clear();autoGet();teamSync(true)});
 
 /* ---------- team setlists ----------
    Worship leaders, pastors and gene sign in, and the setlist menu offers "Share with the <branch> team". Everyone who
-   follows that branch, with its branch code or a login, then has it under Shared, kept up to date every minute.
+   follows that branch, with its branch code or a login, then has it under Shared, kept up to date every few seconds while it's open.
    Leaders, pastors and gene edit the shared setlist itself (the master). Anyone else's changes stay on their device:
    the setlist is marked "My changes" (team.own), new versions of the master wait in team.latest, and Back to master
    shows the team's version again. team.base is what the master looked like here, to tell whether anything changed. Only small data goes to the team
    server: titles, order, end-of-song settings and each song's info. Stems stay in the shared library, and songs a
-   person doesn't have yet show greyed out with Get from library.
+   person doesn't have yet show greyed out while they download from there by themselves (autoGet).
    A shared setlist brings the leader's version of each song: key, tempo, timing, markers and arrangement (not the mix).
    It's only used while that setlist is open. The song's own version waits in song.home, comes back in My setlists, and is
    the one saved with the song. Changes made here in a shared setlist sit in team.local, by title: a leader's go up to the
@@ -3016,7 +3041,7 @@ function setTeam(set,row,list){set.team={id:row.id,branch:row.branch_id,at:row.u
 /* moved: the list itself was changed here. own: that, or a song in it was. */
 function ownCheck(set){const t=set.team;if(!t.base)return;const now=setBase(set);t.moved=JSON.stringify(now)!==JSON.stringify(t.base);t.own=t.moved||now.some(x=>t.local&&t.local[x.k])}
 /* The song is being deleted from this device: a shared setlist keeps its place, greyed out. */
-function keepPlace(set,s){const rows=setRows(set),n=rows.findIndex(r=>r.s===s);if(n<0)return;const k=normTitle(s.title),o=(set.team.songs||[]).find(x=>normTitle(x.title)===k);
+function keepPlace(set,s){noAuto(normTitle(s.title),true);const rows=setRows(set),n=rows.findIndex(r=>r.s===s);if(n<0)return;const k=normTitle(s.title),o=(set.team.songs||[]).find(x=>normTitle(x.title)===k);
   set.order=rows.map(r=>r.p?r.p.k:normTitle(r.s.title));set.pending=[...(set.pending||[]),{k,t:s.title,at:n,trans:(set.trans&&set.trans[s.id])||'stop',sel:selFor(set,s)}];
   if(!pendingInfo[k]){pendingInfo[k]=(o&&o.info)||songInfo(s);if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{})}}
 /* keep: only songs were changed here, so the list follows the team and those songs stay as they are here. */
@@ -3055,22 +3080,22 @@ async function teamPush(set){const api=teamApi();if(!api||!set.team||!api.canEdi
 async function teamSync(force){
   const api=teamApi();if(!api||!curSet||TS.busy)return;
   if(T.playing)return; // never change the setlist during a song; the next check catches up
-  if(!force&&Date.now()-TS.last<15e3)return;TS.busy=true;TS.last=Date.now();
+  if(sd||!force&&Date.now()-TS.last<2e3)return;TS.busy=true;TS.last=Date.now();
   try{
     for(const set of [...setlists]){if(set.team&&set.team.dirty&&!TS.timers.has(set.id)){if(api.canEdit())await teamPush(set);else{set.team.dirty=false;ownCheck(set);saveSetlists();renderSetlists()}}
       if(T.playing)return;if(set.team&&set.team.latest&&!set.team.moved)applyTeamRow(set,set.team.latest,set.team.own)}
-    const rows=await api.list();if(T.playing||!Array.isArray(rows))return; // null: nothing changed since last time
-    const branch=api.branch(),seen=new Set();let added=0;
+    const rows=await api.list(setlists.filter(x=>x.team).map(x=>[x.team.id,(x.team.latest||{}).updated_at||x.team.at]));if(T.playing||sd||!Array.isArray(rows))return; // null: nothing changed since last time
+    const branch=api.branch(),seen=new Set();let added=0,later=false;
     for(const row of rows){if(row.branch_id!==branch)continue;seen.add(row.id);let set=setlists.find(x=>x.team&&x.team.id===row.id);
       if(!set){set={id:'t-'+row.id,fade:6};setlists.push(set);applyTeamRow(set,row);added++}
       else if(set.team.moved&&set.team.own){if(set.team.at!==row.updated_at)set.team.latest=row;else delete set.team.latest}
       else if(set.team.own){if(set.team.at!==row.updated_at)applyTeamRow(set,row,true)}
-      else if(set.team.at!==row.updated_at&&!set.team.dirty&&!TS.timers.has(set.id))applyTeamRow(set,row)}
-    dropShared(setlists.filter(x=>x.team&&!seen.has(x.team.id)));api.seen();
+      else if(set.team.at!==row.updated_at){if(set.team.dirty||TS.timers.has(set.id))later=true;else applyTeamRow(set,row)}}
+    dropShared(setlists.filter(x=>x.team&&!seen.has(x.team.id)));if(!later)api.seen();
     if(slTab==='shared'&&!curSet.team){const x=setlists.find(q=>q.team);if(x)useSetlist(x)} // waiting on the empty Shared tab
     saveSetlists();renderSetlists();
     if(added)status(`${added===1?'A team setlist':added+' team setlists'} from ${api.branchName()} ${added===1?'is':'are'} under Shared.`)}
-  catch(e){}finally{TS.busy=false}}
+  catch(e){TS.last=Date.now()+10e3}finally{TS.busy=false;autoGet()}} // no answer: give it a little longer before the next check
 /* Shared setlists that were deleted by the team, or whose branch this device stopped following. One with changes made
    here is kept in My setlists, so nobody loses their work. */
 function dropShared(list){if(!list.length)return;const was=slTab;
@@ -3131,6 +3156,9 @@ $('#slShare').onclick=async()=>{const api=teamApi(),set=curSet,b=$('#slShare');i
   catch(e){status(`Couldn’t share “${set.name}” with the team. Check the internet connection and try again.`)}finally{b.disabled=false}};
 window.addEventListener('trax-team',()=>{if(curSet){renderSetlists();teamSync(true);mineSync()}});
 window.addEventListener('focus',()=>teamSync(false));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')teamSync(false)});
+// With Shared open, the team's changes show within a few seconds. The answer is tiny when nothing changed.
+setInterval(()=>{if(document.visibilityState==='visible'&&slTab==='shared')teamSync(false)},5e3);
 setInterval(()=>{if(document.visibilityState==='visible'){teamSync(true);mineSync()}},60e3);
 
 /* Narrow windows: Setlist and Pad open as panels. */
@@ -3945,7 +3973,10 @@ async function createSong(job,f){
   const song={id,title:f.title||job.title||'Song',key:f.key||'C',bpm:Math.max(30,Math.min(260,+f.bpm||120)),beats:+f.beats||4,offset:Math.max(0,+f.offset||0),semis:0,tempo:1,ar:1,as:0,sections:[],duration:dur,def:null,ready:true,tracks,stemCount:tracks.length};
   if(info)applyInfo(song,info,true);
   else if(an&&S.mkNow){try{song.sections=suggestSections(tracks,song.bpm,song.beats,song.offset,dur,an)}catch(e){song.sections=[]}}
-  computePeaks(song);song.peaksSaved=song.peaks;library.set(song.id,song);placeSong(song);dropPending(song.title);
+  computePeaks(song);song.peaksSaved=song.peaks;library.set(song.id,song);
+  const st=f.set&&f.set.team,clean=st&&!st.dirty&&!st.own;placeSong(song,f.set);dropPending(song.title);
+  if(clean&&f.set.team===st)st.sig=teamSig(f.set,teamSongs(f.set)); // getting a song isn't a change to send to the team
+  
   // The stems are already decoded, so the song can play now; writing them to storage (often hundreds of MB) carries on behind it.
   if(DB.db)song.saving=(async()=>{try{await Promise.all(bytes.map((b,k)=>DB.put('stems',b,`${id}:${k}`)));await DB.put('songs',record(song));
       if(library.get(id)!==song){DB.del('songs',id).catch(()=>{});DB.delRange('stems',id+':').catch(()=>{})} // deleted while it was saving
@@ -3953,7 +3984,12 @@ async function createSong(job,f){
     catch(e){song.unsaved=true;DB.delRange('stems',id+':').catch(()=>{});return false}finally{song.saving=null}})();else song.unsaved=true;
   return song}
 /* A song waiting for this title in the open setlist (from a setlist file) goes into its place; otherwise to the end. */
-function placeSong(song){const k=normTitle(song.title),pend=curSet.pending||[],w=pend.find(x=>x.k===k),order=curSet.order||[];
+function placeSong(song,set){
+  if(set&&set!==curSet){const k=normTitle(song.title),w=(set.pending||[]).find(x=>x.k===k),order=set.order||[];if(!w||!setlists.includes(set))return; // it left that setlist meanwhile: it stays in the library
+    set.pending=set.pending.filter(x=>x!==w);const mine=order.indexOf(k);let pos=set.ids.findIndex(id=>{const x=library.get(id);return x&&order.indexOf(normTitle(x.title))>mine});if(pos<0)pos=set.ids.length;
+    set.ids.splice(pos,0,song.id);(set.trans=set.trans||{})[song.id]=w.trans||'stop';(set.arrSel=set.arrSel||{})[song.id]=w.sel||'original';saveSetlists();renderSetlists();return}
+  if(set&&set.team&&!(set.pending||[]).some(x=>x.k===normTitle(song.title)))return renderSetlists(); // the team took it off while it was downloading
+  const k=normTitle(song.title),pend=curSet.pending||[],w=pend.find(x=>x.k===k),order=curSet.order||[];
   if(w){curSet.pending=pend.filter(x=>x!==w);const mine=order.indexOf(k);let pos=songs.findIndex(x=>order.indexOf(normTitle(x.title))>mine);if(pos<0)pos=songs.length;
     songs.splice(pos,0,song);curSet.trans=curSet.trans||{};curSet.trans[song.id]=w.trans||'stop';curSet.arrSel=curSet.arrSel||{};curSet.arrSel[song.id]=w.sel||'original';
     if(cur>=0&&pos<=cur)cur++}
