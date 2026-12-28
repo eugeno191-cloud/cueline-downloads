@@ -745,6 +745,7 @@ body.ph #phSheetBody .barright>span:has(>#cTheme){display:contents}
 body.ph #phSheetBody .themebtn{width:auto;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-size:15px}
 #phSheetBody #helpBtn::after{content:'Show me around'}#phSheetBody #midiOpen::after{content:'Settings'}#phSheetBody #pdChip::after{content:'Foot pedal'}#phSheetBody #cTheme::after{content:'Theme'}
 body.ph #phSheetBody .thememenu{flex:1 1 100%;margin:0}
+body.ph #phInstall:not([hidden]){order:9;height:44px;justify-content:center}
 /* the "Add to Home Screen" tip sits above the bottom bars, not behind them */
 body.ph #installTip{z-index:70;bottom:calc(var(--phbot) + 8px);width:calc(100vw - 24px);box-sizing:border-box;flex-wrap:wrap}
 body.ph #installTip>div:not(.it-acts){flex:1 1 150px;min-width:0}
@@ -891,7 +892,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
         <button class="btn push edonly" id="songEdit">Song details &amp; timing…</button><button class="btn" id="editBtn" aria-pressed="false" data-help="Edit song: markers, arrangement, zoom and song details">Edit song</button>
         <span class="ktst" id="ktStatus" role="status"></span>
       </div>
-      <div class="tlwrap"><canvas id="timeline" aria-label="Song timeline. Click to move the playhead."></canvas><div class="guideflash" id="guideFlash" hidden></div></div>
+      <div class="tlwrap"><canvas id="timeline" aria-label="Song timeline. Click to move the play marker, or drag it."></canvas><div class="guideflash" id="guideFlash" hidden></div></div>
       <div class="zoombar edonly"><span class="seg" id="tlMode" hidden role="group" aria-label="Timeline shows"><button data-m="order" aria-pressed="true" title="Show the song in your order">Your order</button><button data-m="rec" aria-pressed="false" title="Show the song as recorded, to move its markers">Recording</button></span><span class="lbl">Zoom</span><button class="btn mini" id="zOut" aria-label="Zoom out" title="Zoom out (or Ctrl + scroll)">−</button><b id="zLbl">1×</b><button class="btn mini" id="zIn" aria-label="Zoom in" title="Zoom in (or Ctrl + scroll / pinch)">+</button><button class="btn mini" id="zFit">Fit</button><input type="range" id="zScroll" min="0" max="1000" value="0" aria-label="Scroll the timeline" disabled></div>
       <div class="arrbar"><span class="lbl">Arrangement</span><span class="seg" id="arrPick" hidden role="group" aria-label="Which arrangement"><button data-pick="original">Original</button><button data-pick="mine">Your arrangement</button></span><span class="an" id="arrNote"></span><button class="btn push edonly" id="arrRestore" hidden>Restore original</button><button class="btn" id="arrCancel" hidden>Cancel</button><button class="btn edonly" id="arrEdit" aria-pressed="false">Rearrange</button></div>
       <div class="sections" id="sections"></div>
@@ -934,7 +935,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
   <button data-t="pad"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Pad</button>
 </nav>
 <div class="phdim" id="phDim"></div>
-<div class="phsheet" id="phSheet" role="dialog" aria-label="More"><div class="phgrab"></div><div id="phSheetBody"></div></div>
+<div class="phsheet" id="phSheet" role="dialog" aria-label="More"><div class="phgrab"></div><div id="phSheetBody"><button class="themebtn" id="phInstall" hidden>Add to Home Screen</button></div></div>
 
 <div class="pdsay" id="pdSay" hidden aria-hidden="true"></div>
 <div class="askbox" id="askBox" hidden role="dialog" aria-live="polite"><p id="askTxt"></p><div class="offrow"><button class="btn primary" id="askNow">Switch now</button><button class="btn" id="askNext">Play it next</button><button class="btn" id="askNo">Cancel</button></div></div>
@@ -1082,6 +1083,10 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       </div>
       <div id="prPhones" hidden><b>Paired phones</b><div id="prList"></div>
         <div class="prrow"><span class="note">A new code removes every phone.</span><button class="btn mini" id="prNew">Make a new code</button></div></div>
+      </div></details>
+      <details class="sgrp" id="sgInstall"><summary class="sethead">Phones and tablets <span class="note">Add to Home Screen</span></summary><div class="sbody">
+      <p class="note">Put Cue Trax on an iPhone, iPad or Android Home Screen. It opens full screen like any other app, and there’s no app store.</p>
+      <div class="offrow"><button class="btn" id="inOpen">Show me how</button></div>
       </div></details>
       <details class="sgrp" id="sgSaves"><summary class="sethead">Arrangement saves <span class="note" id="sgSavesSum"></span></summary><div class="sbody">
       <p class="note">Your saved markers and arrangements stay on this computer. Files from other computers never replace them.</p>
@@ -2704,8 +2709,9 @@ function drawTimeline(song,p,sc){
   const g=tl.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
   const {view,D,span}=tlLayout(song),top=24,bar=barDur(song),bd=bdur(song),pd=pdur(song),C=TC||themeColors();
   const segs=view?view.segs:sc.map((x,i)=>({k:i,i,name:x.name,start:x.start,end:x.end,a:x.start,len:x.end-x.start}));
-  const ph=playheadT(song,p,view);
-  if(T.playing&&tlZ>1&&ph>=0&&performance.now()-tlUserAt>2500&&(ph<tlV||ph>tlV+span*.9)){tlV=ph-span*.15;tlLayout(song)} // follow the playhead
+  if(phd)phdEdge(song,w);
+  const ph=phd&&phd.moved?phd.t:playheadT(song,p,view);
+  if(!phd&&T.playing&&tlZ>1&&ph>=0&&performance.now()-tlUserAt>2500&&(ph<tlV||ph>tlV+span*.9)){tlV=ph-span*.15;tlLayout(song)} // follow the playhead
   const X=t=>(t-tlV)/span*w;
   const label=(x0,x1,name,c)=>{if(x1<0||x0>w)return;g.fillStyle=c;g.globalAlpha=.9;g.fillRect(x0,0,Math.max(1,x1-x0-2),top-6);g.globalAlpha=.08;g.fillRect(x0,top,Math.max(1,x1-x0-2),h-top);g.globalAlpha=1;
     const lx=Math.max(x0,0);if(x1-lx>30){g.save();g.beginPath();g.rect(lx,0,x1-lx-4,top);g.clip();g.fillStyle=C.ink;g.font='600 11px Inter, system-ui, sans-serif';g.fillText(name.toUpperCase(),lx+5,13);g.restore()}};
@@ -2730,10 +2736,35 @@ function drawTimeline(song,p,sc){
     g.fillStyle=hot?C.on:`rgba(${C.grid},.55)`;g.fillRect(x-1,top,2,h-top);
     if(!canMark())return;g.beginPath();g.roundRect?g.roundRect(x-4,top+(h-top)/2-12,8,24,4):g.rect(x-4,top+(h-top)/2-12,8,24);g.fill();
     g.fillStyle=C.ink;g.fillRect(x-1,top+(h-top)/2-6,1,12);g.fillRect(x+1,top+(h-top)/2-6,1,12)}); // grab handles, only while editing
-  if(px>=0&&px<=w){g.fillStyle=C.accent;g.fillRect(px-1,0,2,h)}
+  if(px>=0&&px<=w){const held=phd&&phd.moved,kw=held?14:10,kx=Math.max(0,Math.min(w-kw,px-kw/2)); // the play marker, with a grip on top to drag it by
+    g.fillStyle=C.accent;g.fillRect(px-1,0,2,h);g.beginPath();g.roundRect?g.roundRect(kx,0,kw,top-6,4):g.rect(kx,0,kw,top-6);g.fill();g.strokeStyle=C.ink;g.lineWidth=1.5;g.stroke(); // outlined, as a chorus label has the same blue
+    g.fillStyle=C.ink;g.fillRect(kx+kw/2-2,5,1,8);g.fillRect(kx+kw/2+1,5,1,8);
+    if(held){g.font='600 12px "JetBrains Mono", monospace';const s=fmt(audioAt(ph)),tw=g.measureText(s).width+12,tx=px+12+tw>w?px-12-tw:px+12;
+      g.fillStyle=C.accent;g.beginPath();g.roundRect?g.roundRect(tx,top+4,tw,20,5):g.rect(tx,top+4,tw,20);g.fill();g.fillStyle=C.ink;g.fillText(s,tx+6,top+18)}}
   $('#zLbl').textContent=tlZ<1.05?'1×':(tlZ<10?tlZ.toFixed(1):Math.round(tlZ))+'×';
   const zs=$('#zScroll');zs.disabled=tlZ<=1.001;if(document.activeElement!==zs)zs.value=D>span?Math.round(tlV/(D-span)*1000):0;
 }
+/* Drag the play marker. Stopped, the position follows the drag. Playing, the band carries on and jumps once, when you let go. */
+let phd=null;
+function phNear(s,e){const r=tl.getBoundingClientRect(),{view,span}=tlLayout(s),ph=playheadT(s,curPos(),view);if(ph<0)return false;
+  const x=e.clientX-r.left,d=Math.abs((ph-tlV)/span*r.width-x);if(d>(e.pointerType==='mouse'?7:22))return false;
+  if(!canMark()||e.clientY-r.top<24)return true; // the top strip is always the play marker's
+  const k=nearMarker(s,x,0,r.width);return k<0||d<Math.abs((sections(s)[k].start-tlV)/span*r.width-x)}
+function tlSeek(s,t){const view=tlView(s);if(view){const x=view.segs.find(q=>t<q.a+q.len)||view.segs[view.segs.length-1];seek(x.start+Math.max(0,t-x.a),x.k)}else seek(t)}
+function phdTo(s){const {D}=tlLayout(s);phd.t=Math.max(0,Math.min(D-.05,tlTime(s,phd.x+phd.off)));if(!T.playing)tlSeek(s,phd.t)}
+function phdEdge(s,w){if(phd.song!==s){phd=null;return} // the song changed under the drag
+  if(!phd.moved||tlZ<=1)return;const x=phd.x-tl.getBoundingClientRect().left,by=x<24?x-24:x>w-24?x-w+24:0;if(!by)return; // zoomed in: held at an edge, the view scrolls along
+  tlV+=Math.max(-40,Math.min(40,by))/w*tlLayout(s).span*.04;tlUserAt=performance.now();phdTo(s)}
+function phdCancel(){const d=phd;phd=null;if(d&&d.moved&&!T.playing&&songs[cur]===d.song){T.pausedPos=d.pos;T.step=d.step}}
+tl.addEventListener('pointerdown',e=>{tlDragged=false;const s=songs[cur];if(phd){e.stopImmediatePropagation();return}if(!s||!s.ready||e.button>0||mdrag||!phNear(s,e))return;
+  const r=tl.getBoundingClientRect(),{view,span}=tlLayout(s);
+  phd={id:e.pointerId,song:s,x0:e.clientX,x:e.clientX,off:r.left+(playheadT(s,curPos(),view)-tlV)/span*r.width-e.clientX,moved:false,t:0,pos:T.pausedPos,step:T.step};
+  tl.setPointerCapture(e.pointerId);e.stopImmediatePropagation()});
+tl.addEventListener('pointermove',e=>{if(!phd)return;e.stopImmediatePropagation();const s=songs[cur];if(e.pointerId!==phd.id||s!==phd.song)return;
+  phd.x=e.clientX;if(!phd.moved&&Math.abs(phd.x-phd.x0)<4)return;phd.moved=true;phdTo(s)});
+tl.addEventListener('pointerup',e=>{if(!phd||e.pointerId!==phd.id)return;const d=phd,s=songs[cur];phd=null;if(!d.moved)return;tlDragged=true;
+  if(s!==d.song)return;T.loop=-1;tlSeek(s,d.t);renderSections()});
+tl.addEventListener('pointercancel',e=>{if(phd&&e.pointerId===phd.id)phdCancel()}); // the swipe turned into a page scroll
 /* drag a marker along the coloured strip at the top of the timeline (it snaps to bars) */
 let mdrag=null,tlDragged=false,tlHover=-1;
 const nearMarker=(s,x,y,w)=>{if(tlView(s))return-1;const sc=sections(s),{span}=tlLayout(s);let k=-1,best=9;sc.forEach((q,i)=>{const d=Math.abs((q.start-tlV)/span*w-x);if(i>0&&d<best){best=d;k=i}});return k}; // anywhere along a marker's line
@@ -2748,7 +2779,7 @@ function pushMarkers(M,k,P,bar,dur){
   return M;
 }
 tl.addEventListener('pointermove',e=>{const s=songs[cur];if(!s||!s.ready)return;const r=tl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  if(!mdrag){tlHover=canMark()?nearMarker(s,x,y,r.width):-1;tl.classList.toggle('grab',tlHover>0);return}
+  if(!mdrag){const ph=phNear(s,e);tlHover=canMark()&&!ph?nearMarker(s,x,y,r.width):-1;tl.classList.toggle('grab',ph||tlHover>0);return}
   const rr=rate(s),bar=barDur(s)*rr,{span}=tlLayout(s),beatPx=bdur(s)/span*r.width,unit=beatPx>22?60/s.bpm:bar; // zoomed in: snap to beats
   const o=s.offset||0,P=o+Math.round((tlTime(s,e.clientX)*rr-o)/unit)*unit;
   if(P===mdrag.lastP)return;mdrag.lastP=P;
@@ -2762,8 +2793,7 @@ tl.addEventListener('pointerup',()=>{if(!mdrag)return;const s=songs[cur],d=mdrag
   const shrunk=s.sections.map((x,i)=>i!==grew&&after[i]<before[i]?`“${x.name}” to ${fmtBars(after[i]/s.beats,s.beats)}`:null).filter(Boolean);
   T.loop=-1;persist(s);renderSections();
   status(`“${s.sections[grew].name}” is now ${fmtBars(after[grew]/s.beats,s.beats)}`+(shrunk.length?`; shrank ${shrunk.join(', ')}.`:'.')+' Press Esc while dragging to cancel.')});
-tl.addEventListener('click',e=>{if(tlDragged){tlDragged=false;return}const s=songs[cur];if(!s||!s.ready)return;const t=tlTime(s,e.clientX),view=tlView(s);T.loop=-1;
-  if(view){const x=view.segs.find(q=>t<q.a+q.len)||view.segs[view.segs.length-1];seek(x.start+Math.max(0,t-x.a),x.k)}else seek(t);renderSections()});
+tl.addEventListener('click',e=>{if(tlDragged){tlDragged=false;return}const s=songs[cur];if(!s||!s.ready)return;T.loop=-1;tlSeek(s,tlTime(s,e.clientX));renderSections()});
 
 /* ---------- controls ---------- */
 $('#btnPlay').onclick=()=>T.playing?pause():play();
@@ -2802,7 +2832,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(tg.matches('select'))tg.blur();if(LY.space())return;T.playing?pause():play()}
   else if(e.key==='Enter'){if(tg.closest('dialog[open]')||e.repeat)return;e.preventDefault();if(tg.matches('select'))tg.blur();toStart()}
   else if(tg.matches('select'))return;
-  else if(e.key==='Escape'){if(mdrag){const s=songs[cur];s.sections=mdrag.snap;mdrag=null;status('Marker change cancelled.');return}stop()}
+  else if(e.key==='Escape'){if(phd){tlDragged=true;phdCancel();return}if(mdrag){tlDragged=true;const s=songs[cur];s.sections=mdrag.snap;mdrag=null;status('Marker change cancelled.');return}stop()}
   else if(/^[1-9]$/.test(e.key))jumpTo(+e.key-1);
   else if(e.key==='l'||e.key==='L'){const s=songs[cur];if(!s)return;const k=T.step>=0?T.step:stepAt(steps(s),curPos(),-1);if(k>=0){T.loop=T.loop===k?-1:k;if(T.playing&&T.pending&&T.pending.auto)cancelPending();renderSections()}}
 });
@@ -3195,7 +3225,7 @@ const TOUR=[
   ['#ktBar','Key and tempo','Change the key and tempo, even while the song is playing.'],
   [['#aiOpen','#tgSet'],'Setlist helper','Suggests an order for your setlist, or builds one from your library. With a Claude API key in Settings, you can also chat with the AI helper to plan a service.'],
   ['#editBtn','Edit song','Shows the tools for markers, arrangements, zoom and song details. Press Done editing when you’re finished.'],
-  ['#timeline','The song','The whole song with its sections. Tap anywhere to move the playhead there.'],
+  ['#timeline','The song','The whole song with its sections. Tap anywhere to move the play marker there, or drag the marker itself.'],
   ['#sections','Sections','Tap a section to go there when the current one ends. Tap it again to cancel. The loop button repeats a section.'],
   [['#padKeys','#tgPad'],'Ambient pad','Tap a key to start or stop a pad. It can follow each song’s key, and you can load your own pad files.'],
   ['#strips','Mixer','Drag a block to set a level. M mutes, S solos. MAIN or IEM chooses where each part goes.'],
@@ -4007,8 +4037,17 @@ boot();
 })();
 </script>
 
+<dialog class="vd small" id="installDlg" aria-labelledby="inT"><div class="vd-in">
+  <div class="vd-head"><h3 id="inT">Add Cue Trax to the Home Screen</h3></div>
+  <div class="vd-list"><span class="seg" id="inSeg" role="group" aria-label="Device"><button data-d="iphone">iPhone</button><button data-d="ipad">iPad</button><button data-d="android">Android</button></span>
+    <ol class="welcome" id="inSteps"></ol><div id="inHelp"></div></div>
+  <div class="vd-foot"><button class="btn" id="inCopy">Copy the link</button><button class="btn primary" id="inClose">Close</button></div></div></dialog>
 <style>
-/* Installed web app: a one-time tip on how to add Cue Trax to the Home Screen (iPad, iPhone, Android). */
+/* Add to Home Screen: step-by-step instructions, and a one-time tip on the website version that opens them. */
+#installDlg .seg{display:flex;margin-top:8px}#installDlg .seg button{font-size:14px;min-height:40px}
+#installDlg svg{vertical-align:-3px}
+#installDlg .inaddr{display:block;color:var(--accent);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#inHelp{display:grid;gap:8px;margin-bottom:12px}
 #installTip{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
   display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));padding:12px 14px;border-radius:14px;
   background:var(--panel2);color:var(--fg);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(0,0,0,.7);font:500 14px/1.4 var(--f-body)}
@@ -4018,27 +4057,67 @@ boot();
 #installTip svg{vertical-align:-3px}
 </style>
 <script>
-/* Installed web app (PWA). Only on the website version: the desktop app loads its files from disk (app://). */
+/* Add to Home Screen. The instructions work everywhere, the desktop app included, so a leader can walk the team through it.
+   The offline files and the tip are only for the website version: the desktop app loads its files from disk (app://). */
 (function(){
-  if(window.cuelineDesktop||!/^https?:$/.test(location.protocol)||!('serviceWorker'in navigator))return;
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+  const $=(q)=>document.querySelector(q),ua=navigator.userAgent;
+  const web=!window.cuelineDesktop&&/^https?:$/.test(location.protocol);
   const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const mine=/iPhone|iPod/.test(ua)?'iphone':/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ipad':/Android/.test(ua)?'android':'';
+  const ios=mine==='iphone'||mine==='ipad';
+  const url=web?location.origin+location.pathname:'https://eugeno191-cloud.github.io/cueline-downloads/app/';
+  const share='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  let dev=mine||'iphone',ask=null; // ask: Android's own Install prompt, once the browser offers it
+
+  /* ----- instructions ----- */
+  function draw(){
+    for(const b of $('#inSeg').children)b.setAttribute('aria-pressed',b.dataset.d===dev);
+    const apple=dev!=='android',here=web&&dev===mine,browser=apple?'Safari':'Chrome';
+    // already in the right browser: no need to say how to get there
+    const there=here&&(apple?/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPT\/|GSA\//.test(ua):/Chrome\//.test(ua)&&!/SamsungBrowser|EdgA|OPR\/|; wv\)/.test(ua));
+    const steps=there?[]:[`Open this address in <b>${browser}</b>:<span class="inaddr"></span>`];
+    if(apple)steps.push(dev==='iphone'?`Tap <b>${share} Share</b>. If you don’t see it, tap the <b>•••</b> button next to the address first.`
+        :`Tap <b>${share} Share</b> at the top right. If you don’t see it, tap the <b>•••</b> button first.`,
+      'Scroll down the list and tap <b>Add to Home Screen</b>. If it isn’t there, tap <b>More</b> to see the whole list.',
+      'If you see <b>Open as Web App</b>, leave it on. Then tap <b>Add</b>.');
+    else if(here&&ask)steps.push('Tap <button class="btn primary" id="inGo">Install</button>, then confirm.');
+    else steps.push('Tap the <b>⋮</b> menu at the top right.','Tap <b>Add to Home screen</b> or <b>Install app</b>.','Tap <b>Install</b> to confirm.');
+    steps.push('Open Cue Trax from its new icon once while you have internet. After that it also opens with no internet.');
+    $('#inSteps').innerHTML=steps.map(t=>`<li>${t}</li>`).join('');
+    const a=$('#inSteps .inaddr');if(a)a.textContent=url;
+    $('#inHelp').innerHTML=apple?'<p class="note"><b>Do this before you add songs.</b> The Home Screen app keeps its own songs, separate from Safari’s.</p>'
+      :'<p class="note">The new icon may be in the list of all apps. Hold it and drag it to the Home Screen.</p>';
+    const go=$('#inGo');if(go)go.onclick=()=>{const e=ask;ask=null;close();e.prompt()};
+    $('#inCopy').textContent='Copy the link';
+  }
+  function open(){draw();const d=$('#installDlg');if(d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}}
+  function close(){try{$('#installDlg').close()}catch(e){$('#installDlg').removeAttribute('open')}}
+  $('#inSeg').onclick=(e)=>{const b=e.target.closest('button');if(b){dev=b.dataset.d;draw()}};
+  $('#inClose').onclick=close;$('#inOpen').onclick=open;$('#phInstall').onclick=open;
+  $('#inCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#inCopy').textContent='Copied'}catch(e){$('#inCopy').textContent='Couldn’t copy'}};
+
+  if(!web)return;
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   if(installed)return;
-  let seen=false;try{seen=localStorage.getItem('cueline-install-tip')==='1'}catch(e){}
-  if(seen)return;
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const share='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-  function show(html,onInstall){
-    if(document.getElementById('installTip'))return;
+  $('#phInstall').hidden=!mine;
+
+  /* ----- one-time tip ----- */
+  const KEY='cueline-install-tip';
+  const seen=()=>{try{return localStorage.getItem(KEY)==='1'}catch(e){return false}};
+  const done=()=>{try{localStorage.setItem(KEY,'1')}catch(e){}const d=$('#installTip');if(d)d.remove()};
+  function tip(label,go){
+    if(seen()||$('#installTip'))return;
     const d=document.createElement('div');d.id='installTip';d.setAttribute('role','status');
-    d.innerHTML=`<img src="icons/apple-touch-icon.png" alt=""><div>${html}</div><div class="it-acts">${onInstall?'<button class="btn primary" id="itGo">Install</button>':''}<button class="btn" id="itNo">${onInstall?'Not now':'Got it'}</button></div>`;
+    d.innerHTML=`<img src="icons/apple-touch-icon.png" alt=""><div><b>Install Cue Trax</b> so it opens full screen and works with no internet.</div><div class="it-acts"><button class="btn primary" id="itGo">${label}</button><button class="btn" id="itNo">Not now</button></div>`;
     document.body.appendChild(d);
-    const done=()=>{try{localStorage.setItem('cueline-install-tip','1')}catch(e){}d.remove()};
-    d.querySelector('#itNo').onclick=done;
-    if(onInstall)d.querySelector('#itGo').onclick=()=>{onInstall();done()};
+    $('#itNo').onclick=done;$('#itGo').onclick=()=>{done();go()};
   }
   const later=(f)=>setTimeout(f,4000); // after the welcome window has had its turn
-  if(ios)later(()=>show(`<b>Install Cue Trax.</b> Tap ${share} Share, then <b>Add to Home Screen</b>. It then opens full screen and works with no internet.`));
-  else window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();later(()=>show('<b>Install Cue Trax</b> so it opens on its own and works with no internet.',()=>e.prompt()))});
+  window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();ask=e;if($('#installDlg').open)draw();
+    later(()=>tip('Install',()=>{if(ask){ask=null;e.prompt()}else open()}))});
+  window.addEventListener('appinstalled',()=>{ask=null;done();close();$('#phInstall').hidden=true});
+  if(ios)later(()=>tip('Show me how',open));
+  // a link ending in #install opens the instructions straight away (after the welcome and sign-in windows, so it sits on top)
+  if(location.hash==='#install'){history.replaceState(null,'',location.pathname+location.search);setTimeout(open,1500)}
 })();
 </script>
