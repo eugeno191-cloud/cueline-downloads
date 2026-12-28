@@ -2,6 +2,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cue Trax</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* A join link ends in #join=CODE. On iPhone and iPad the Home Screen app keeps its own data, so it can't know what was
+   joined in Safari. Without a manifest, the Home Screen icon opens this exact address, so the code comes along. Safari also
+   copies cookies to a new icon, so a cookie carries the code as a second way in (read in team.js). */
+window.traxJoining=/^#join=/.test(location.hash); // the welcome window steps aside
+(function(){var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!ios||navigator.standalone||!/^https?:$/.test(location.protocol))return;
+  function keep(code){document.cookie='cueline-join='+encodeURIComponent(code)+';path='+location.pathname.replace(/[^\/]*$/,'')+';samesite=strict;max-age='+(code?604800:0)+(location.protocol==='https:'?';secure':'')}
+  window.traxJoinAddress=function(code){keep(code);var m=document.querySelector('link[rel=manifest]');if(code&&m)m.remove();
+    history.replaceState(null,'',location.pathname+location.search+(code?'#join='+encodeURIComponent(code):''))};
+  if(/^#join=/.test(location.hash)){document.querySelector('link[rel=manifest]').remove();return}
+  try{var f=JSON.parse(localStorage.getItem('cueline-team-follow')||'null');if(f&&f.code&&!f.stale&&!location.hash)window.traxJoinAddress(f.code)}catch(e){}
+})();
+</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#071a24">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3138,7 +3152,8 @@ $('#editBtn').onclick=()=>setEditing(!document.body.classList.contains('editing'
 function applyLock(on,quiet){lockState.on=on;saveLock();if(on)setEditing(false);document.body.classList.toggle('sunday',on);
   $('#lockBtn').setAttribute('aria-pressed',on);$('#lockLbl').textContent=on?'Sunday mode on':'Sunday mode';renderSetlist()}
 // For team.js: messages, and taking the shared setlists off this device (false while one is playing).
-window.__traxTeam={status:t=>status(t),leave(){if(T.playing&&curSet.team)return false;dropShared(setlists.filter(x=>x.team));return true}};
+window.__traxTeam={status:t=>status(t),
+  showShared(){openTab('shared');if(window.__phGo)$('#phTabs [data-t="set"]').click();else if(getComputedStyle($('#tgSet')).display!=='none'&&$('#tgSet').offsetParent&&!document.body.classList.contains('showSet'))drawer('set')},leave(){if(T.playing&&curSet.team)return false;dropShared(setlists.filter(x=>x.team));return true}};
 $('#lockBtn').onclick=()=>{
   if(!lockState.on){applyLock(true);return}
   if(!lockState.pin){applyLock(false);return}
@@ -3973,7 +3988,7 @@ async function boot(){
   listOutputs();
   let start=0;try{const r=JSON.parse(localStorage.getItem('cueline-resume')||'null');if(r&&r.set===curSet.id){const k=curSet.ids.filter(id=>library.has(id)).indexOf(r.song);if(k>=0){start=k;resumeAt={id:r.song,pos:+r.pos||0}}}}catch(e){}
   useSetlist(curSet,start);requestAnimationFrame(frame);setTimeout(()=>{teamSync(true);mineSync()},1500);renderFMk();applyLock(lockState.on,true);
-  try{if(!localStorage.getItem('cueline-welcomed'))setTimeout(()=>{try{$('#welcomeDlg').showModal()}catch(e){}},600)}catch(e){}
+  try{if(!localStorage.getItem('cueline-welcomed')&&!window.traxJoining)setTimeout(()=>{try{$('#welcomeDlg').showModal()}catch(e){}},600)}catch(e){}
 }
 /* ---------- practice MP3s (practice.js): what it needs from the app ---------- */
 window.__traxPractice={$,esc,fmtLen,safeName,playing:()=>T.playing,
@@ -4065,12 +4080,14 @@ boot();
   const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const mine=/iPhone|iPod/.test(ua)?'iphone':/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ipad':/Android/.test(ua)?'android':'';
   const ios=mine==='iphone'||mine==='ipad';
-  const url=web?location.origin+location.pathname:'https://eugeno191-cloud.github.io/cueline-downloads/app/';
+  const base=web?location.origin+location.pathname:'https://eugeno191-cloud.github.io/cueline-downloads/app/';
+  let url=base; // with the branch code this device follows, so it's joined there too
   const share='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   let dev=mine||'iphone',ask=null; // ask: Android's own Install prompt, once the browser offers it
 
   /* ----- instructions ----- */
   function draw(){
+    try{const f=JSON.parse(localStorage.getItem('cueline-team-follow')||'null');url=base+(f&&f.code&&!f.stale?'#join='+encodeURIComponent(f.code):'')}catch(e){}
     for(const b of $('#inSeg').children)b.setAttribute('aria-pressed',b.dataset.d===dev);
     const apple=dev!=='android',here=web&&dev===mine,browser=apple?'Safari':'Chrome';
     // already in the right browser: no need to say how to get there
@@ -4093,6 +4110,7 @@ boot();
   function open(){draw();const d=$('#installDlg');if(d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}}
   function close(){try{$('#installDlg').close()}catch(e){$('#installDlg').removeAttribute('open')}}
   $('#inSeg').onclick=(e)=>{const b=e.target.closest('button');if(b){dev=b.dataset.d;draw()}};
+  window.__traxInstall={open,phone:web&&!installed&&mine,ios};
   $('#inClose').onclick=close;$('#inOpen').onclick=open;$('#phInstall').onclick=open;
   $('#inCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#inCopy').textContent='Copied'}catch(e){$('#inCopy').textContent='Couldn’t copy'}};
 

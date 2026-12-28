@@ -13,7 +13,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const K = { sess: 'cueline-team-session', me: 'cueline-team-me', cfg: 'cueline-team-cfg', skip: 'cueline-team-skip', backup: 'cueline-team-backup', home: 'cueline-team-home', follow: 'cueline-team-follow' };
+  const K = { sess: 'cueline-team-session', me: 'cueline-team-me', cfg: 'cueline-team-cfg', skip: 'cueline-team-skip', backup: 'cueline-team-backup', home: 'cueline-team-home', follow: 'cueline-team-follow', joined: 'cueline-team-joined' };
   const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const DESK = window.cuelineDesktop || null;
@@ -234,6 +234,26 @@
       <div class="tmlinks"><button class="linkbtn" data-v="signin">Sign in with an account instead</button></div>`,
     submit: async () => { await followCode($('#tmCode').value); closeGate(); },
   });
+  // From a join link (#join=CODE).
+  V.joined = () => {
+    const phone = window.__traxInstall && window.__traxInstall.phone, ios = phone && window.__traxInstall.ios;
+    return {
+      title: `You’re in: ${T.follow.branch}`,
+      sub: 'Your church’s setlists are in the Setlist panel, under Shared. They stay up to date by themselves.',
+      html: `${ios ? `<p class="note" style="margin:0"><b>Add Cue Trax to your Home Screen before you add songs.</b> The new icon remembers your church. If it ever asks for a branch code, type <b>${esc(T.follow.code)}</b>.</p>` : ''}
+        ${phone ? '<button class="btn primary" id="tmHomeScr">Add to Home Screen</button>' : ''}<button class="btn ${phone ? '' : 'primary'}" id="tmSee">See the setlists</button>`,
+    };
+  };
+  V.switchto = () => ({
+    title: `Switch to ${T.extra.branch}?`,
+    sub: `This device gets the ${esc(T.follow.branch)} setlists now. If you switch, they’re replaced. Any you changed are kept in My setlists.`,
+    html: `<button class="btn primary" id="tmSwitch">Switch to ${esc(T.extra.branch)}</button>`,
+  });
+  V.joinfail = () => ({
+    title: 'Can’t reach the team server',
+    sub: 'Check the internet connection, then try the link again.',
+    html: '<button class="btn primary" id="tmJoinAgain">Try again</button>',
+  });
   V.emailcode = () => {
     const sent = T.extra.sent;
     return {
@@ -348,7 +368,7 @@
     const body = $('#tmGateBody'); body.innerHTML = v.html;
     const skip = $('#tmSkip');
     skip.hidden = T.view === 'disabled' ? false : (mustSignIn() && T.online);
-    skip.textContent = !T.online ? 'Use offline' : T.view === 'disabled' ? 'Close' : 'Not now';
+    skip.textContent = T.view === 'joined' ? 'Close' : !T.online ? 'Use offline' : T.view === 'disabled' ? 'Close' : 'Not now';
     $('#tmGateFoot').textContent = T.cfg && !T.cfg.required && T.view === 'signin' ? 'Signing in is optional for now.' : '';
     body.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
       const email = ($('#tmEmail') && $('#tmEmail').value.trim()) || (T.extra && T.extra.email) || '';
@@ -356,6 +376,11 @@
     });
     const out = $('#tmOut', body); if (out) out.onclick = () => signOut().then(() => show('signin'));
     const retry = $('#tmRetry', body); if (retry) retry.onclick = async () => { retry.disabled = true; const up = await rpc('tracks_ping', {}, false).then(() => true, () => false); retry.disabled = false; if (up) { if (T.sess) start(true); else show('signin'); } };
+    const on = (id, fn) => { const b = $(id, body); if (b) b.onclick = fn; };
+    on('#tmSee', () => { closeGate(); if (window.__traxTeam) window.__traxTeam.showShared(); });
+    on('#tmHomeScr', () => { closeGate(); window.__traxInstall.open(); });
+    on('#tmSwitch', () => joined(T.extra.code, T.extra));
+    on('#tmJoinAgain', () => { closeGate(); start(false); });
     const f = $('#tmF', body);
     if (f) {
       f.onsubmit = async (e) => {
@@ -448,7 +473,7 @@
       <p class="note" style="margin:0">Team setlists in the Setlist panel come from this branch only. Other branches’ setlists never show there.</p>
       <div class="tmrow"><select id="tmHome" style="flex:1;min-width:180px"><option value="">Loading…</option></select></div>` : ''}
       ${m.role !== 'member' ? `<h4 class="sub">Branch code</h4>
-      <p class="note" style="margin:0">Send this to your team. They type it in Cue Trax and get the shared setlists without signing in. They can’t change what you shared.</p>
+      <p class="note" style="margin:0">Choose what to send. <b>The link</b> joins with one tap in the browser, best for someone new. <b>The code</b> is for people who already have Cue Trax on their Home Screen or computer: they type it once in the app. Neither needs a sign-in, and nobody can change what you shared.</p>
       <div class="tmrow" id="tmCodeRow"><span class="note">Loading…</span></div>` : ''}
       <h4 class="sub">Your name</h4>
       <div class="tmrow"><input type="text" id="tmMyName" value="${esc(m.full_name || '')}" style="flex:1;min-width:180px"><button class="btn" id="tmSaveName">Save</button></div>
@@ -475,20 +500,21 @@
     $('#tmSignOut', b).onclick = async () => { await signOut(); $('#tmClose').click(); if (T.cfg && T.cfg.required) openGate(false); };
   }
 
-  // My account: the branch's code, with Copy message and (pastors and gene) New code.
+  const JOIN = 'https://eugeno191-cloud.github.io/cueline-downloads/app/#join=';
+  // My account: the branch's code and join link, and (pastors and gene) a new code, which replaces both.
   async function drawCode() {
     const row = $('#tmCodeRow'); if (!row) return;
     const branch = setlistBranch(), name = setlistsApi.branchName();
     if (!branch) { row.innerHTML = '<span class="note">Choose your branch above to see its code.</span>'; return; }
     const paint = (code) => {
-      row.innerHTML = `<span class="tmcode" id="tmBrCode">${esc(code)}</span><button class="btn primary" id="tmBrCopy">Copy message</button>${isAdmin() ? '<button class="btn" id="tmBrNew">New code</button>' : ''}`;
-      $('#tmBrCopy', row).onclick = async () => {
-        const msg = `Get the ${name} setlists on Cue Trax:\n1. Open https://eugeno191-cloud.github.io/cueline-downloads/ and get the app, or open it on your phone.\n2. In the Setlist panel tap Shared, then Enter branch code.\n3. Type ${code}\nNo sign-in needed.`;
-        try { await navigator.clipboard.writeText(msg); foot('Message copied. Paste it into your team’s chat.', true); } catch (e) { foot('Couldn’t copy. Type out the code instead.'); }
-      };
+      const link = JOIN + encodeURIComponent(code);
+      row.innerHTML = `<button class="btn primary" id="tmBrLink">Copy link message</button><button class="btn" id="tmBrCopy">Copy code message</button><span class="tmcode" id="tmBrCode">${esc(code)}</span>${isAdmin() ? '<button class="btn" id="tmBrNew">New code</button>' : ''}`;
+      const copy = async (text) => { try { await navigator.clipboard.writeText(text); foot('Message copied. Paste it into your team’s chat.', true); } catch (e) { foot('Couldn’t copy. The link is ' + link); } };
+      $('#tmBrLink', row).onclick = () => copy(`Get the ${name} setlists on Cue Trax. Tap this link, no sign-in needed:\n${link}`);
+      $('#tmBrCopy', row).onclick = () => copy(`Get the ${name} setlists on Cue Trax:\n1. Open Cue Trax. If you don’t have it yet, get it at https://eugeno191-cloud.github.io/cueline-downloads/\n2. In the Setlist panel tap Shared, then Enter branch code.\n3. Type ${code}\nNo sign-in needed.`);
       const nw = $('#tmBrNew', row); if (nw) nw.onclick = () => {
-        if (!confirmInline(nw, 'Make a new code? The old one stops working, and everyone needs the new one to keep getting updates.')) return;
-        guarded(async () => { paint(await rpc('tracks_reset_branch_code', { p_branch: branch })); }, 'New code made. Send it to your team.');
+        if (!confirmInline(nw, 'Make a new code? The old code and link stop working, and everyone needs the new one to keep getting updates.')) return;
+        guarded(async () => { paint(await rpc('tracks_reset_branch_code', { p_branch: branch })); }, 'New code made. Send your team the new link or code.');
       };
     };
     try { const code = await rpc('tracks_branch_code', { p_branch: branch }); if (row.isConnected && branch === setlistBranch()) paint(code); }
@@ -758,6 +784,7 @@
     applyRole();
     if (!T.cfg) return;
     const ping = rpc('tracks_ping', {}, false).then(() => true, () => false); // also keeps the free project awake
+    if (!T.sess && await joinLink()) return;
     if (T.sess) {
       try {
         const me = await whoami();
@@ -765,7 +792,7 @@
         if (!me) { show('joincode'); return; }
         if (me.disabled) { show('disabled'); return; }
         if (!started) rpc('tracks_log', { p_event: 'app_open', p_device: DEVICE, p_version: VERSION }).catch(() => {});
-        started = true; weeklyBackup();
+        started = true; weeklyBackup(); joinLink();
       } catch (e) {
         if (e.code === 'network') { applyRole(); return; } // offline: keep the saved sign-in and carry on
         forget(); openGate(true);
@@ -801,7 +828,7 @@
   // "stale" means the code was changed; the setlists already here stay, so nothing vanishes before a service.
   function following() { return !!(T.follow && T.follow.code && !T.follow.stale); }
   function sharedBranch() { return setlistBranch() || (following() ? T.follow.branch_id : ''); }
-  function setFollow(f) { T.follow = f; T.stamp = null; save(K.follow, f); applyRole(); settingsStatus(); }
+  function setFollow(f) { if (window.traxJoinAddress) window.traxJoinAddress(f && !f.stale ? f.code : ''); T.follow = f; T.stamp = null; save(K.follow, f); applyRole(); settingsStatus(); }
   async function followCode(code) {
     code = String(code || '').trim();
     if (!code) throw new Error('Type your branch code first.');
@@ -811,6 +838,32 @@
     setFollow({ code, branch_id: r.branch_id, branch: r.branch });
     return r;
   }
+  /* A join link: follow its branch. On iPhone and iPad the Home Screen icon opens the link every time, so each code is
+     taken once (K.joined); a code typed later isn't undone by it. Returns true when it has shown a window. */
+  function linkCode() { const m = /^#join=([^&]+)/.exec(location.hash) || (navigator.standalone && /(?:^|; )cueline-join=([^;]+)/.exec(document.cookie)); if (!m) return ''; try { return decodeURIComponent(m[1]).trim().slice(0, 40); } catch (e) { return ''; } }
+  function joined(code, r) {
+    save(K.joined, code); save(K.skip, Date.now()); clearLink();
+    try { localStorage.setItem('cueline-welcomed', '1'); } catch (e) {} // they came for the setlists, not the tour
+    setFollow({ code, branch_id: r.branch_id, branch: r.branch }); show('joined');
+  }
+  const clearLink = () => { if (!window.traxJoinAddress && /^#join=/.test(location.hash) && !navigator.standalone) history.replaceState(null, '', location.pathname + location.search); };
+  async function joinLink() {
+    const code = linkCode(); if (!code || !T.cfg) return false;
+    if (load(K.joined) === code) { clearLink(); return false; } // taken already
+    if (setlistBranch()) { // signed in to a branch: its setlists come with the account
+      save(K.joined, code); clearLink(); return false;
+    }
+    if (following() && !T.follow.stale && T.follow.code === code) { save(K.joined, code); clearLink(); if (window.__traxTeam) window.__traxTeam.showShared(); return false; }
+    let r; try { r = await rpc('tracks_follow', { p_code: code, p_stamp: null }, false); }
+    catch (e) { if (e.code === 'network') show('joinfail'); else { show('branchcode'); $('#tmErr').textContent = say(e); } return true; }
+    if (!r) {
+      save(K.joined, code); clearLink(); show('branchcode');
+      $('#tmErr').textContent = 'That link doesn’t work any more. Ask your worship leader or pastor for the new one, or type the new code here.'; return true;
+    }
+    if (following() && T.follow.branch_id !== r.branch_id) { save(K.joined, code); clearLink(); show('switchto', { code, branch_id: r.branch_id, branch: r.branch }); return true; }
+    joined(code, r); return true;
+  }
+  window.addEventListener('hashchange', () => { if (linkCode()) { save(K.joined, null); joinLink(); } });
   // Returns null when nothing changed since the setlists were last taken in (see seen()).
   async function followList() {
     const f = T.follow, r = await rpc('tracks_follow', { p_code: f.code, p_stamp: T.stamp }, false);
