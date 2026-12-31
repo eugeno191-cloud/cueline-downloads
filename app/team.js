@@ -30,8 +30,8 @@
     sign_in_failed: 'Wrong password', password_changed: 'Changed password', password_reset: 'Reset password with a code',
     reset_code_made: 'Reset code made', joined: 'Joined', invited: 'Invited', role_changed: 'Role changed', moved: 'Moved branch',
     account_disabled: 'Account turned off', account_enabled: 'Account turned on', removed: 'Removed from team',
-    branch_code_reset: 'New join link made', volunteer_approved: 'Volunteer approved', volunteer_declined: 'Volunteer declined', volunteer_removed: 'Volunteer removed',
-    volunteer_off: 'Volunteer turned off', volunteer_on: 'Volunteer turned on', volunteer_branch: 'Volunteer moved', volunteer_role: 'Volunteer’s role changed',
+    branch_code_reset: 'New join link made', volunteer_approved: 'Team member approved', volunteer_declined: 'Team member declined', volunteer_removed: 'Team member removed',
+    volunteer_off: 'Team member turned off', volunteer_on: 'Team member turned on', volunteer_branch: 'Team member moved', volunteer_role: 'Team member’s role changed',
     login_approved: 'Login approved', login_declined: 'Login declined',
   };
 
@@ -108,7 +108,7 @@
     if (c === 'weak_password' || /password should be/i.test(m)) return 'Choose a longer password (at least 8 characters).';
     if (c === 'email_provider_disabled' || /signups not allowed|email.*disabled/i.test(m)) return 'New logins are turned off on the team server. Ask gene.';
     if (/smtp|sending.*email|error sending/i.test(m)) return 'The team server can’t send emails yet. Ask your pastor or gene for a reset code instead.';
-    return m.replace(/^ERROR:\s*/, '');
+    return m.replace(/^ERROR:\s*/, '').replace('That volunteer', 'That team member');
   }
 
   /* ---------- Who's signed in ---------- */
@@ -669,8 +669,8 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
     const b = body(`${sup ? `<div class="tmfilters"><label class="note">Branch <select id="tmBr">${brOpts}</select></label></div>` : ''}
       ${sec('Waiting for you', wait.length + l.logins.length ? 'Only approve people you know' : '', wait.length + l.logins.length ? `<table class="tmtable">
         ${l.logins.map((x) => `<tr data-login="${x.id}" data-role="${esc(x.role)}"><td><b>${esc(x.name)}</b><small>${esc(x.email)}</small>${where(x)}</td><td>Wants a login as <b>${esc(ROLE[x.role])}</b></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}
-        ${wait.map((x) => `<tr data-dev="${x.id}"><td><b>${esc(x.name)}</b>${where(x)}</td><td>Volunteer, setlists only<small>${esc(x.device || '')}</small></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}</table>` : '<p class="note">Nobody is waiting.</p>')}
-      ${all ? '<div class="tmrow" style="margin-top:14px"><button class="btn" id="tmAll">See everyone who’s in</button></div>' : sec('Volunteers who are in', '', inn.length ? `<table class="tmtable">${inn.map((x) => `<tr class="${x.off ? 'dis' : ''}" data-vol="${x.id}"><td><b>${esc(x.name)}</b>${offTag(x.off)}</td><td><small>${esc(x.device || '')}</small></td><td><small>${x.last_seen ? 'last here ' + esc(when(x.last_seen)) : 'not opened yet'}</small></td>${volBtns(x)}</tr>`).join('')}</table>
+        ${wait.map((x) => `<tr data-dev="${x.id}"><td><b>${esc(x.name)}</b>${where(x)}</td><td>Team member, no login<small>${esc(x.device || '')}</small></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}</table>` : '<p class="note">Nobody is waiting.</p>')}
+      ${all ? '<div class="tmrow" style="margin-top:14px"><button class="btn" id="tmAll">See everyone who’s in</button></div>' : sec('Team members who are in', '', inn.length ? `<table class="tmtable">${inn.map((x) => `<tr class="${x.off ? 'dis' : ''}" data-vol="${x.id}"><td><b>${esc(x.name)}</b>${offTag(x.off)}</td><td><small>${esc(x.device || '')}</small></td><td><small>${x.last_seen ? 'last here ' + esc(when(x.last_seen)) : 'not opened yet'}</small></td>${volBtns(x)}</tr>`).join('')}</table>
       <p class="note">Each phone or computer is listed on its own. People who joined with a link or code aren’t listed.</p>` : '<p class="note">None yet. People who joined with a link or code aren’t listed here.</p>')}`);
     wireVolunteers(b, tabJoin); const go = $('#tmAll', b); if (go) go.onclick = () => { T.tab = 'people'; renderTabs(); showTab(); };
     const act = (row, btn, fn, msg) => guarded(async () => {
@@ -689,7 +689,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
 
   const offTag = (off) => (off ? '<small class="tmwarn">Turned off</small>' : '');
   const volBtns = (x) => `<td class="tmact"><button class="btn" data-off="${x.off ? 0 : 1}">${x.off ? 'Turn on' : 'Turn off'}</button><button class="btn danger" data-out>Remove</button></td>`;
-  // Volunteers have no login: their row changes what that phone or computer gets.
+  // Team members without a login ("volunteer" in the code and database; the app only ever says Team member): their row changes what that phone or computer gets.
   function wireVolunteers(b, reload) {
     b.querySelectorAll('tr[data-vol]').forEach((row) => {
       const id = row.dataset.vol, name = row.querySelector('b').textContent;
@@ -700,7 +700,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
         else if (confirmInline(off, `Turn off ${name}? That device gets no updates until you turn it on again.`)) set('off', null, `${name} is turned off.`);
       };
       out.onclick = () => { if (confirmInline(out, `Remove ${name}? That device stops getting updates.`)) guarded(async () => { try { await rpc('tracks_join_device', { p_id: id, p_status: 'removed' }); } finally { await reload(); } }, `${name} was removed.`); };
-      if (role) role.onchange = () => set('role', role.value, role.value === 'volunteer' ? `${name} stays a volunteer.` : `${name} is asked in Cue Trax to make a login, and is then a ${ROLE[role.value].toLowerCase()}.`);
+      if (role) role.onchange = () => set('role', role.value, role.value === 'volunteer' ? `${name} stays a team member.` : `${name} is asked in Cue Trax to make a login, and is then a ${ROLE[role.value].toLowerCase()}.`);
       if (br) br.onchange = () => set('branch', br.value, `${name} moved to ${br.selectedOptions[0].textContent}.`);
     });
   }
@@ -709,7 +709,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
     const sup = isSuper(), br = sup ? T.branch || null : null;
     const [people, invites, joins] = await Promise.all([rpc('tracks_people', { p_branch: br }), rpc('tracks_pending_invites', { p_branch: br }), rpc('tracks_join_list', { p_branch: br })]);
     if (sup) await branchOptions(null, false);
-    const roleOpts = (cur) => (sup ? ['pastor', 'leader', 'member'] : ['leader', 'member']).map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${ROLE[r]}</option>`).join('');
+    const roleOpts = (cur, noLogin) => ['pastor', 'leader', 'member'].filter((r) => (sup || r !== 'pastor') && !(noLogin && r === 'member')).map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${ROLE[r]}</option>`).join('');
     const brOpts = sup ? await branchOptions(T.branch, true) : '';
     if (T.tab !== 'people') return;
     // Logins and volunteers together, by branch: pastors first, volunteers last.
@@ -719,7 +719,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
     const count = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
     const volRow = (p) => `<tr class="${p.off ? 'dis' : ''}" data-vol="${p.id}">
         <td><b>${esc(p.name)}</b><small>${esc(p.device || '')}</small>${offTag(p.off)}</td>
-        <td><select data-vrole aria-label="Role"><option value="volunteer">Volunteer</option>${roleOpts(p.offer)}${!sup && p.offer === 'pastor' ? '<option value="pastor" selected disabled>Pastor</option>' : ''}</select>${p.offer ? '<small class="tmwarn">hasn’t made a login yet</small>' : ''}</td>
+        <td><select data-vrole aria-label="Role"><option value="volunteer">${ROLE.member}</option>${roleOpts(p.offer, true)}${!sup && p.offer === 'pastor' ? '<option value="pastor" selected disabled>Pastor</option>' : ''}</select>${p.offer && p.offer !== 'member' ? '<small class="tmwarn">hasn’t made a login yet</small>' : ''}</td>
         ${sup ? `<td><select data-vbranch aria-label="Branch">${branchOptionsNow(p.branch_id, false)}</select></td>` : ''}
         <td class="tmbrk"></td><td data-l="Last here">${p.last_seen ? esc(when(p.last_seen)) : 'not yet'}</td>
         <td><small>no login</small></td>${volBtns(p)}</tr>`;
@@ -737,7 +737,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
         ${invites.map((i) => `<tr><td>${esc(i.name || i.email)}<small>${esc(i.email)}</small></td><td>${esc(ROLE[i.role])}</td>${sup ? `<td>${esc(i.branch)}</td>` : ''}<td><span class="tmcode" style="font-size:13px;padding:2px 6px">${esc(i.code)}</span><small>until ${new Date(i.expires_at).toLocaleDateString()}</small></td>
           <td class="tmact"><button class="btn" data-copy="${esc(i.code)}" data-email="${esc(i.email)}" data-role="${esc(i.role)}" data-branch="${esc(i.branch)}">Copy message</button><button class="btn danger" data-cancel="${i.id}">Cancel</button></td></tr>`).join('')}</table>`) : ''}
       ${sec('Good to know', '', `<p class="note">Passwords are never shown to anyone, including you. If someone forgets theirs, press <b>Reset code</b> and give them the code; they set a new password on the sign-in screen.</p>
-      <p class="note">Volunteers have no login, so there’s no password to reset. Each of their phones or computers is listed on its own. To make one a worship leader, change their role; Cue Trax then asks them to make a login. People who joined with a link or code aren’t listed.</p>
+      <p class="note">Team members can join without a login. They show as <b>no login</b>, so there’s no password to reset, and each of their phones or computers is listed on its own. To make one a worship leader, change their role; Cue Trax then asks them to make a login. People who joined with a link or code aren’t listed.</p>
       <details><summary class="note">Invite by email with a code instead</summary>
       <div class="tmgrid" style="margin-top:8px">
         <label>Name<input type="text" id="tmInName" placeholder="Their name"></label>
@@ -810,7 +810,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
       const rows = list.filter((a) => !f || (f === 'signin' ? /^(sign_in|sign_in_code|app_open|sign_out)$/.test(a.event) : f === 'failed' ? a.event === 'sign_in_failed' : !/^(sign_in|sign_in_code|app_open|sign_out|sign_in_failed)$/.test(a.event)));
       $('#tmAct').innerHTML = `<tr><th>When</th><th>Who</th>${sup ? '<th>Branch</th>' : ''}<th>What</th><th>Where</th></tr>` + (rows.length ? rows.map((a) => `<tr>
         <td>${esc(stamp(a.at))}</td><td>${esc(a.name || a.email || '')}<small>${a.name && a.email && a.name !== a.email ? esc(a.email) : ''}</small></td>${sup ? `<td>${esc(a.branch || '')}</td>` : ''}
-        <td class="${a.event === 'sign_in_failed' || a.event === 'account_disabled' ? 'tmwarn' : ''}">${esc(EVENT[a.event] || a.event)}${a.detail ? ` <small>${esc(a.detail)}</small>` : ''}${a.by ? `<small>by ${esc(a.by)}</small>` : ''}</td>
+        <td class="${a.event === 'sign_in_failed' || a.event === 'account_disabled' ? 'tmwarn' : ''}">${esc(EVENT[a.event] || a.event)}${a.detail ? ` <small>${esc(a.event === 'volunteer_role' ? a.detail.replace(/\w+$/, (r) => ROLE[r] || ROLE.member) : a.detail)}</small>` : ''}${a.by ? `<small>by ${esc(a.by)}</small>` : ''}</td>
         <td><small>${esc(a.device || '')}${a.app_version && a.app_version !== 'web' ? ' · v' + esc(a.app_version) : ''}</small></td></tr>`).join('') : `<tr><td colspan="5" class="note">Nothing yet.</td></tr>`);
     };
     $('#tmEv', b).onchange = draw; draw();
@@ -1015,7 +1015,7 @@ const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x
       else if (!r || r.status !== 'off') setFollow({ ...f, off: false });
     } catch (e) {} finally { T.offing = false; }
   }
-  function setOffer(o) { o = ROLE[o] ? o : null; if (o === T.offer) return; T.offer = o; joinCount(); }
+  function setOffer(o) { o = o === 'leader' || o === 'pastor' ? o : null; if (o === T.offer) return; T.offer = o; joinCount(); }
   // The notice in the setlist panel for worship leaders, pastors and gene, or for a volunteer who can make a login now.
   async function joinCount() {
     let n = 0; if (T.sess && canShare() && !T.me.disabled) { try { n = await rpc('tracks_join_count', { p_home: setlistBranch() || null }) || 0; } catch (e) { if (e.code === 'network') return; } }

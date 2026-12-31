@@ -1088,7 +1088,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       <button type="button" data-g="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span><b>Sound</b><small>Speakers, in-ears and the guide</small></span></button>
       <button type="button" data-g="hands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 19 8l2 4-10 5z"/><path d="M3 20h18"/></svg><span><b>Hands-free<i> control</i></b><small>Pedal, voice and MIDI</small></span></button>
       <button type="button" data-g="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M7 8.5h10M9 12h6"/></svg><span><b>Other apps</b><small>Lights</small></span></button>
-      <button type="button" data-g="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span><b>General</b><small>Sunday mode, saves and devices</small></span></button>
+      <button type="button" data-g="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span><b>General</b><small>Sunday mode and devices</small></span></button>
     </nav>
     <div class="vd-list midi" id="setList">
       <div class="setpane" data-g="sound" hidden>
@@ -1175,8 +1175,8 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       <p class="note">Hides editing and deleting during the service. Playing, sections, pads, faders, key, tempo and adding songs still work.</p>
       <label class="range" style="margin:0">PIN to turn it off (optional)<input type="password" id="setPin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="No PIN"></label>
       </div></section>
-      <section class="sgrp" id="sgSaves"><h4 class="sethead">Arrangement saves <span class="note" id="sgSavesSum"></span></h4><div class="sbody">
-      <p class="note">Your saved markers and arrangements stay on this computer. Files from other computers never replace them.</p>
+      <section class="sgrp" id="sgSaves" hidden><h4 class="sethead">Arrangement saves <span class="note" id="sgSavesSum"></span></h4><div class="sbody">
+      <p class="note">Only the super admin sees this. Everyone else’s saves stay on their own device or with their own branch.</p>
       <label class="chk"><input type="checkbox" id="arMain"> This is the main computer (the one that owns the shared track library)</label>
       <p class="note" id="arMainNote"></p>
       <div class="offrow" id="arFolderRow" hidden><button class="btn" id="arFolder">Choose the library folder…</button><button class="btn" id="arFolderOff" hidden>Stop updating it</button><span class="note" id="arFolderMsg"></span></div>
@@ -1217,13 +1217,13 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       <div class="sdgrid">
         <label class="wide">Title<input type="text" id="sdTitle"></label>
         <label>Key of the recording<select id="sdKey"></select></label>
-        <label>BPM of the recording<span class="bpmrow"><input type="number" id="sdBpm" min="30" max="260" step="0.1"><button class="btn mini" type="button" data-half="sdBpm" title="Halve it if it was detected twice too fast">½×</button><button class="btn mini" type="button" data-dbl="sdBpm" title="Double it if it was detected twice too slow">2×</button></span></label>
+        <label>BPM of the recording<span class="bpmrow"><input type="number" id="sdBpm" min="30" max="260" step="any"><button class="btn mini" type="button" data-half="sdBpm" title="Halve it if it was detected twice too fast">½×</button><button class="btn mini" type="button" data-dbl="sdBpm" title="Double it if it was detected twice too slow">2×</button></span></label>
         <label>Meter<select id="sdSig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option><option value="2">2/4</option></select></label>
         <label>Bar 1 starts at (seconds)<input type="number" id="sdOff" min="0" step="0.01"></label>
         <label>MIDI program when this song loads<input type="number" id="sdPC" min="1" max="128" step="1" placeholder="None"></label>
         <div class="wide offrow"><button class="btn" id="sdOffMinus">Click earlier (−10 ms)</button><button class="btn" id="sdOffPlus">Click later (+10 ms)</button><button class="btn" id="sdOffHere">Set bar 1 at the playhead</button></div>
         <div class="wide offrow"><button class="btn" id="sdMatch">Match BPM to the track</button><button class="btn" id="sdTap">Tap tempo</button><button class="btn" id="sdDetect">Detect everything again</button></div>
-        <div class="wide shareinfo"><button class="btn" id="sdShare">Save song info file</button><span class="note">Put this file in the song's folder in the shared track library. Anyone who adds the song then gets your markers, timing, arrangements and mix.</span></div>
+        <div class="wide shareinfo" id="sdShareRow" hidden><button class="btn" id="sdShare">Save song info file</button><span class="note">Put this file in the song's folder in the shared track library. Anyone who adds the song then gets your markers, timing, arrangements and mix.</span></div>
         <p class="detect wide" id="sdMsg"></p>
       </div>
     </div>
@@ -1263,7 +1263,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
           <label>Title<input type="text" id="fTitle" placeholder="Song title"></label>
           <div class="row">
             <label class="wide">Key<select id="fKey"></select></label>
-            <label class="wide">BPM<span class="bpmrow"><input type="number" id="fBpm" value="120" min="30" max="260" step="0.1"><button class="btn mini" type="button" data-half="fBpm" title="Halve it if it was detected twice too fast">½×</button><button class="btn mini" type="button" data-dbl="fBpm" title="Double it if it was detected twice too slow">2×</button></span></label>
+            <label class="wide">BPM<span class="bpmrow"><input type="number" id="fBpm" value="120" min="30" max="260" step="any"><button class="btn mini" type="button" data-half="fBpm" title="Halve it if it was detected twice too fast">½×</button><button class="btn mini" type="button" data-dbl="fBpm" title="Double it if it was detected twice too slow">2×</button></span></label>
             <label>Meter<select id="fSig"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option><option value="2">2/4</option></select></label>
           </div>
           <label>Bar 1 starts at (seconds)<input type="number" id="fOff" value="0" min="0" step="0.01"></label>
@@ -1279,6 +1279,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
 <script src="vendor/signalsmith-stretch.js"></script>
 <script src="voice.js"></script>
 <script src="library.js"></script>
+<script src="detect.js"></script>
 <script src="lyrics.js"></script>
 <script src="team.js" defer></script>
 <script src="practice.js" defer></script>
@@ -2151,172 +2152,45 @@ function endTempoEdit(apply){const ed=$('#tEdit'),s=songs[cur];if(ed.hidden)retu
 $('#tEdit').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();endTempoEdit(true)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endTempoEdit(false)}});
 $('#tEdit').addEventListener('blur',()=>endTempoEdit(true));
 
-/* ---------- automatic detection: tempo, bar 1, meter, key ---------- */
-function ANALYZER(){
-  function fft(re,im){const n=re.length;
-    for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
-    for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;
-      for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const a=i+j,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;
-        re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
-  const hann=N=>{const w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);return w};
-  function onsets(x,sr){ // spectral flux, plus a bass-only flux for finding the downbeat
-    const N=1024,H=128,nf=Math.max(0,Math.floor((x.length-N)/H)),win=hann(N),B=N/2,prev=new Float32Array(B);
-    const flux=new Float32Array(nf),low=new Float32Array(nf),re=new Float64Array(N),im=new Float64Array(N),lo0=Math.ceil(40*N/sr),lo1=Math.floor(180*N/sr);
-    for(let f=0;f<nf;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(re,im);let fl=0,lw=0;
-      for(let k=1;k<B;k++){const m=Math.log(1+100*Math.sqrt(re[k]*re[k]+im[k]*im[k])),d=m-prev[k];prev[k]=m;if(d>0){fl+=d;if(k>=lo0&&k<=lo1)lw+=d}}
-      flux[f]=fl;low[f]=lw}
-    return{flux:detrend(flux,20),low:detrend(low,20),fps:sr/H,lag:.78*N/sr};
-  }
-  function detrend(a,w){const n=a.length,ps=new Float64Array(n+1),o=new Float32Array(n);for(let i=0;i<n;i++)ps[i+1]=ps[i]+a[i];
-    for(let i=0;i<n;i++){const l=Math.max(0,i-w),r=Math.min(n,i+w+1),m=(ps[r]-ps[l])/(r-l);o[i]=Math.max(0,a[i]-m)}return o}
-  const at=(a,t)=>{const i=Math.floor(t),f=t-i;return i>=0&&i+1<a.length?a[i]*(1-f)+a[i+1]*f:0};
-  function comb(o,P,ph){let s=0,c=0;for(let t=ph;t<o.length-1;t+=P){s+=at(o,t);c++}return c?s/c:0}
-  function bestPhase(o,P,steps){let b={s:-1,ph:0};for(let i=0;i<steps;i++){const ph=i*P/steps,s=comb(o,P,ph);if(s>b.s)b={s,ph}}return b}
-  function tempo(o,fps){
-    const n=o.length,minL=Math.floor(fps*60/200),maxL=Math.ceil(fps*60/50),ac=new Float64Array(2*maxL+2);
-    for(let L=minL;L<=Math.min(2*maxL+1,n-1);L++){let s=0;for(let i=0;i+L<n;i++)s+=o[i]*o[i+L];ac[L]=s/(n-L)}
-    let bestL=minL,bs=-1;
-    for(let L=minL;L<=maxL;L++){const bpm=60*fps/L,prior=Math.exp(-.5*Math.pow(Math.log2(bpm/96)/.8,2)),sc=prior*(ac[L]+.5*(ac[2*L]||0));if(sc>bs){bs=sc;bestL=L}}
-    let bpm0=60*fps/bestL;
-    let best={s:-1,bpm:bpm0,ph:0}; // refine against the whole song: click-based tracks hold a steady tempo
-    for(let bpm=bpm0*.96;bpm<=bpm0*1.04;bpm+=.02){const P=60*fps/bpm,b=bestPhase(o,P,40);if(b.s>best.s)best={s:b.s,bpm,ph:b.ph}}
-    let bpm=best.bpm;if(bpm>170)bpm/=2;if(bpm<56)bpm*=2;
-    bpm=Math.abs(bpm-Math.round(bpm))<.3?Math.round(bpm):Math.round(bpm*10)/10;
-    const P=60*fps/bpm;return{bpm,P,ph:bestPhase(o,P,96).ph};
-  }
-  const z=a=>{const m=a.reduce((x,y)=>x+y,0)/(a.length||1),sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length||1))||1;return a.map(v=>(v-m)/sd)};
-  function meterAndDownbeat(o,low,P,ph,fps,lag,ch){
-    // per beat: kick/bass weight, and how much the harmony changes (chords usually change on beat 1)
-    const lowA=[],nov=[],beatC=[];
-    for(let t=ph;t<o.length-1;t+=P){let m=0;for(let d=-3;d<=3;d++)m=Math.max(m,at(low,t+d));lowA.push(m);
-      const s0=t/fps+lag,s1=(t+P)/fps+lag,c=new Float64Array(12);
-      for(let f=Math.max(0,Math.floor(s0*ch.fps));f<Math.min(ch.frames.length,Math.ceil(s1*ch.fps));f++)for(let i=0;i<12;i++)c[i]+=ch.frames[f][i];beatC.push(c)}
-    const unit=v=>{let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;return v.map(x=>x/n)};
-    for(let k=0;k<beatC.length;k++){if(k<2||k+2>beatC.length){nov.push(0);continue}
-      const a=new Float64Array(12),b=new Float64Array(12);for(let i=0;i<12;i++){a[i]=beatC[k-1][i]+beatC[k-2][i];b[i]=beatC[k][i]+beatC[k+1][i]}
-      const ua=unit(a),ub=unit(b);let d=0;for(let i=0;i<12;i++)d+=ua[i]*ub[i];nov.push(1-d)}
-    const zn=z(nov),zl=z(lowA),acc=zn.map((v,i)=>v+.6*zl[i]),res={};
-    for(const M of[3,4]){let best={c:-1e9,d:0};for(let d=0;d<M;d++){let s=0,c=0;for(let k=d;k<acc.length;k+=M){s+=acc[k];c++}const v=s/Math.max(1,c);if(v>best.c)best={c:v,d}}res[M]=best}
-    const M=res[3].c>res[4].c+.15?3:4;return{beats:M,d:res[M].d};
-  }
-  function chromaFrames(x,sr){
-    const N=4096,H=1024,nf=Math.max(0,Math.floor((x.length-N)/H)),win=hann(N),re=new Float64Array(N),im=new Float64Array(N),pcs=[],frames=[];
-    for(let k=1;k<N/2;k++){const f=k*sr/N;pcs[k]=f<55||f>1760?-1:(((Math.round(69+12*Math.log2(f/440)))%12)+12)%12}
-    for(let f=0;f<nf;f++){const o=f*H,c=new Float64Array(12);for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(re,im);
-      for(let k=1;k<N/2;k++)if(pcs[k]>=0)c[pcs[k]]+=Math.sqrt(Math.sqrt(re[k]*re[k]+im[k]*im[k]));frames.push(c)}
-    return{frames,fps:sr/H,lag:(N/2)/sr};
-  }
-  function key(ch){
-    const chroma=new Float64Array(12);for(const c of ch.frames)for(let i=0;i<12;i++)chroma[i]+=c[i];
-    const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
-    const corr=(prof,r)=>{const a=[],b=[];for(let i=0;i<12;i++){a.push(chroma[i]);b.push(prof[((i-r)%12+12)%12])}
-      const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return n/Math.sqrt(da*db||1)};
-    const all=[];for(let r=0;r<12;r++){all.push({pc:r,minor:false,c:corr(MAJ,r)+.02});all.push({pc:r,minor:true,c:corr(MIN,r)})}
-    all.sort((a,b)=>b.c-a.c);return{...all[0],sure:all[0].c-all[1].c>.04};
-  }
-  onmessage=e=>{const{mix,ton,sr}=e.data;
-    try{const on=onsets(mix,sr),t=tempo(on.flux,on.fps),ch=chromaFrames(ton,sr),md=meterAndDownbeat(on.flux,on.low,t.P,t.ph,on.fps,on.lag-ch.lag,ch),k=key(ch);
-      const per=60/t.bpm,down=(t.ph/on.fps)+on.lag+md.d*per,bar=md.beats*per;
-      const flat=new Float32Array(ch.frames.length*12);ch.frames.forEach((c,i)=>flat.set(c,i*12));
-      postMessage({ok:true,bpm:t.bpm,beats:md.beats,offset:((down%bar)+bar)%bar,pc:k.pc,minor:k.minor,keySure:k.sure,chroma:flat,chFps:ch.fps,chLag:ch.lag},[flat.buffer])}
-    catch(err){postMessage({ok:false,error:String(err)})}};
-}
+/* ---------- automatic detection: tempo, bar 1, meter, key and sections (detect.js) ---------- */
 let anaW=null;
 async function mixDown(stems,sr){
   const len=Math.ceil(Math.max(...stems.map(t=>t.duration))*sr),oc=new OfflineAudioContext(1,len,sr);
   for(const b of stems){const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start()}
   return(await oc.startRendering()).getChannelData(0);
 }
-async function analyzeStems(tracks){
+let anaQ=Promise.resolve(); // one song at a time: the worker answers in order
+function analyzeStems(tracks,say){const r=anaQ.then(()=>analyzeNow(tracks,say));anaQ=r.catch(()=>{});return r}
+async function analyzeNow(tracks,say){
   const sr=11025,cueRx=/click|guide|cue|count|metronome/i,drumRx=/drum|perc|kick|snare|hat|cymbal|tom|loop|shaker|tamb/i;
   const music=tracks.filter(t=>!cueRx.test(t.name)),useMix=music.length?music:tracks,tonal=useMix.filter(t=>!drumRx.test(t.name));
-  const mix=await mixDown(useMix.map(t=>t.orig||t.buffer),sr),ton=tonal.length?await mixDown(tonal.map(t=>t.orig||t.buffer),sr):mix;
-  if(!anaW)anaW=new Worker(URL.createObjectURL(new Blob(['('+ANALYZER.toString()+')()'],{type:'text/javascript'})));
+  const mix=await mixDown(useMix.map(t=>t.orig||t.buffer),sr),ton=tonal.length&&tonal.length<useMix.length?await mixDown(tonal.map(t=>t.orig||t.buffer),sr):mix;
+  if(!anaW)anaW=new Worker(URL.createObjectURL(new Blob(['('+CueDetect.LISTENER.toString()+')()'],{type:'text/javascript'})));
   const r=await new Promise((res,rej)=>{anaW.onmessage=e=>res(e.data);anaW.onerror=e=>rej(new Error('worker'));anaW.postMessage({mix,ton,sr})});
   if(!r.ok)throw new Error(r.error);
-  return{bpm:r.bpm,beats:r.beats,offset:r.offset,key:KEYS[r.pc]+(r.minor?'m':''),keySure:r.keySure,chroma:r.chroma,chFps:r.chFps,chLag:r.chLag};
+  const an={bpm:r.bpm,beats:r.beats,offset:r.offset,key:KEYS[r.pc]+(r.minor?'m':''),keySure:r.keySure,chroma:r.chroma,bands:r.bands,chFps:r.chFps,chLag:r.chLag,guide:null};
+  const g=CueDetect.guideTrack(tracks);
+  if(g){if(say)say('Listening to the guide track for the section names…');
+    try{an.guide=await hearGuide(g.orig||g.buffer);const q=CueDetect.gridFromGuide(an.guide,an.bpm,an.offset,an.beats);if(q){an.beats=q.beats;an.offset=q.offset}}
+    catch(e){an.guide=null}} // no speech model here, or it couldn't be heard: the music alone is used
+  return an;
 }
-
-/* ---------- suggested markers ----------
-   Works bar by bar. For every bar it notes which stems are playing and how loud (the arrangement) and the
-   chord colour of the surrounding 4-bar phrase. A new section starts where those change. Sections whose chords
-   repeat in the same order are grouped, then named: the loudest repeated part is the chorus, parts before the
-   first chorus are verses (or a short pre-chorus), quiet or vocal-free parts are intro, outro or instrumental. */
-// Input: stems [{name, rms:[per bar]}], chroma [[12] per bar]. Output: [{name, bar}]
-function segmentSong(stems,chromaBars,opts={}){
-  const VOX=/voc|vox|lead|bgv|choir|sing|vocal/i,CUE=/click|guide|cue|count|metronome/i;
-  const nb=chromaBars.length;if(nb<6)return[];
-  const music=stems.filter(t=>!CUE.test(t.name)),st=music.length?music:stems;
-  // arrangement: each stem's level in dB relative to its own loud parts -> 0 (silent) .. 1 (full)
-  const pres=st.map(t=>{const db=t.rms.map(v=>20*Math.log10(v+1e-6)),s=[...db].sort((a,b)=>a-b),top=s[Math.floor(.95*(s.length-1))];
-    return db.map(v=>Math.max(0,Math.min(1,(v-top+30)/30)))});
-  const loud=[...Array(nb).keys()].map(i=>pres.reduce((a,p)=>a+p[i],0)/pres.length);
-  const unit=v=>{let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;return v.map(x=>x/n)};
-  // harmony over a 4-bar phrase: sections cycle chords bar to bar, but the phrase's chord mix is steady
-  const W=opts.W??4,cph=[...Array(nb).keys()].map(i=>{const c=new Array(12).fill(0);
-    for(let j=i-Math.floor((W-1)/2);j<=i+Math.ceil((W-1)/2);j++){const k=Math.max(0,Math.min(nb-1,j));const u=unit(chromaBars[k]);for(let q=0;q<12;q++)c[q]+=u[q]}return unit(c)});
-  const cbar=chromaBars.map(unit);
-  const wA=opts.wA??1,wC=opts.wC??1.2,wL=opts.wL??1;
-  const D=(i,j)=>{let a=0;for(const p of pres)a+=(p[i]-p[j])**2;a=Math.sqrt(a/pres.length);let c=0;for(let q=0;q<12;q++)c+=cph[i][q]*cph[j][q];
-    return wA*a+wC*(1-c)+wL*Math.abs(loud[i]-loud[j])};
-  const Dm=[...Array(nb).keys()].map(i=>[...Array(nb).keys()].map(j=>D(i,j)));
-  const all=[];for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++)all.push(Dm[i][j]);all.sort((a,b)=>a-b);
-  const sig=(all[Math.floor(all.length/2)]||1)*(opts.sig??.3)||1;
-  const SM=Dm.map(r=>r.map(d=>Math.exp(-d/sig)));
-  const K=opts.K??2,nov=new Array(nb).fill(0);
-  for(let i=1;i<nb;i++){let v=0,c=0;for(let a=-K;a<K;a++)for(let b=-K;b<K;b++){const x=i+a,y=i+b;if(x<0||y<0||x>=nb||y>=nb)continue;
-    const w=Math.exp(-((a+.5)**2+(b+.5)**2)/(2*(K/2)**2));v+=((a<0)===(b<0)?1:-1)*w*SM[x][y];c+=w}nov[i]=c?v/c:0}
-  const m=nov.reduce((a,b)=>a+b,0)/nb,sd=Math.sqrt(nov.reduce((a,b)=>a+(b-m)**2,0)/nb)||1;
-  const bonus=i=>i%4===0?(opts.b4??1.3):i%2===0?(opts.b2??1.05):(opts.b1??.8);
-  const score=nov.map((v,i)=>((v-m)/sd)*(v>m?bonus(i):1));
-  const isPeak=i=>score[i]>=score[i-1]-1e-9&&(i+1>=nb||score[i]>=score[i+1]-1e-9);
-  const cand=[...Array(nb).keys()].filter(i=>i>1&&i<nb-1&&score[i]>(opts.th??.4)).sort((a,b)=>score[b]-score[a]),cuts=[0];
-  for(const i of cand){const near=Math.min(...cuts.map(c=>Math.abs(c-i)));if(near>=4||(near>=2&&score[i]>(opts.strong??1.6)))cuts.push(i)}
-  // sections almost always start on an even bar: move an odd-bar cut to a close-scoring even neighbour
-  for(let k=1;k<cuts.length;k++){const i=cuts[k];if(i%2===0)continue;const alt=[i-1,i+1].filter(j=>j>0&&j<nb&&!cuts.includes(j)).sort((x,y)=>score[y]-score[x])[0];
-    if(alt!==undefined&&score[alt]>score[i]*(opts.snap??.5))cuts[k]=alt}
-  cuts.sort((a,b)=>a-b);
-  const segs=cuts.map((a,i)=>({a,b:i+1<cuts.length?cuts[i+1]:nb}));
-  // describe segments
-  const vx=st.map((t,i)=>VOX.test(t.name)?i:-1).filter(i=>i>=0);
-  for(const g of segs){const n=g.b-g.a;g.len=n;g.loud=0;g.vox=0;const c=new Array(12).fill(0);
-    for(let i=g.a;i<g.b;i++){g.loud+=loud[i]/n;for(const v of vx)g.vox+=pres[v][i]/n/vx.length;for(let q=0;q<12;q++)c[q]+=cbar[i][q]}g.ch=unit(c);
-    g.arr=pres.map(p=>{let s=0;for(let i=g.a;i<g.b;i++)s+=p[i];return s/n})}
-  // compare two sections bar by bar in order (a chorus repeats its chords in the same order)
-  const chordSim=(x,y)=>{const n=Math.min(x.len,y.len);let s=0;for(let i=0;i<n;i++){let c=0;for(let q=0;q<12;q++)c+=cbar[x.a+i][q]*cbar[y.a+i][q];s+=c}return s/n};
-  const segSim=(x,y)=>{let a=0;for(let k=0;k<x.arr.length;k++)a+=(x.arr[k]-y.arr[k])**2;a=Math.sqrt(a/x.arr.length);
-    return chordSim(x,y)-(opts.segArr??.15)*a};
-  let cl=0;for(const g of segs){if(g.c!==undefined)continue;g.c=cl;for(const h of segs)if(h.c===undefined&&segSim(g,h)>(opts.clTh??.93))h.c=cl;cl++}
-  const reps={};segs.forEach(g=>(reps[g.c]=reps[g.c]||[]).push(g));
-  const loudest=Math.max(...segs.map(g=>g.loud)),quiet=g=>g.loud<loudest*(opts.q??.6),noVox=g=>vx.length>0&&g.vox<.25;
-  const last=segs.length-1;
-  if(segs.length>1&&(quiet(segs[0])||noVox(segs[0]))&&segs[0].len<=8)segs[0].name='Intro';
-  if(segs.length>2&&(quiet(segs[last])||noVox(segs[last])))segs[last].name=segs[last].len<=2?'Ending':'Outro';
-  // chorus: the loudest material that repeats (or simply the loudest, if nothing repeats)
-  const pool=Object.values(reps).map(r=>r.filter(g=>!g.name)).filter(r=>r.length);
-  let best=null;for(const r of pool){const l=r.reduce((a,g)=>a+g.loud,0)/r.length+(r.length>1?.15:0);if(!best||l>best.l)best={c:r[0].c,l}}
-  if(best)segs.forEach(g=>{if(!g.name&&g.c===best.c&&!noVox(g))g.name='Chorus'});
-  const firstCh=segs.findIndex(g=>g.name==='Chorus');
-  segs.forEach((g,i)=>{if(g.name)return;
-    const before=firstCh<0||i<firstCh,nextIsCh=i+1<segs.length&&segs[i+1].name==='Chorus';
-    if(noVox(g))g.name=g.len<=4?'Turnaround':'Instrumental';
-    else if(before)g.name=nextIsCh&&g.len<=4&&i>0&&segs[i-1].name!=='Intro'?'Pre-Chorus':'Verse';
-    else if(segs.some(h=>h!==g&&h.name&&h.name==='Verse'&&chordSim(g,h)>(opts.vTh??.85)))g.name='Verse';
-    else if(segs.some((h,j)=>h!==g&&h.c===g.c&&h.name==='Pre-Chorus'))g.name='Pre-Chorus';
-    else if(i===last)g.name=g.len<=4?'Tag':'Outro';
-    else g.name=g.len<=4?'Instrumental':'Bridge'});
-  return segs.map(g=>({name:g.name,bar:g.a,len:g.len}));
-}
+/* The words spoken on a guide track, heard on this device by the same offline speech model voice cues use. */
+let modelIdle=0;
+async function hearGuide(buffer){
+  const sr=16000,{audio,map}=CueDetect.talking(await mixDown([buffer],sr),sr);if(!audio.length)return[];
+  clearTimeout(modelIdle);const model=await speechModel(),rec=new model.KaldiRecognizer(sr,JSON.stringify(CueDetect.GRAMMAR)),words=[];rec.setWords(true);
+  try{await new Promise((res,rej)=>{let left=Math.ceil(audio.length/sr)+1,t=0;const stall=()=>{clearTimeout(t);t=setTimeout(()=>rej(new Error('slow')),30000)},one=()=>{stall();if(--left<=0){clearTimeout(t);res()}};stall();
+    rec.on('result',m=>{for(const w of(m.result&&m.result.result)||[])words.push({word:w.word,start:map(w.start)});one()}); // every piece sent gets one answer, and so does the end
+    rec.on('partialresult',one);rec.on('error',()=>{clearTimeout(t);rej(new Error('speech'))});
+    for(let i=0;i<audio.length;i+=sr)rec.acceptWaveformFloat(audio.slice(i,i+sr),sr);rec.retrieveFinalResult()})}
+  finally{try{rec.remove()}catch(e){}
+    modelIdle=setTimeout(()=>{if(VC.proc||VC.starting||!VC.model)return;try{VC.model.terminate();VC.model.worker.terminate()}catch(e){}VC.model=modelJob=null},60000)} // it takes a lot of memory, so it isn't kept for long
+  return words.sort((a,b)=>a.start-b.start)}
+/* Sections for a song: what the guide track says if there is one, otherwise what the music suggests. */
 function suggestSections(tracks,bpm,beats,offset,dur,an){
-  const bar=beats*60/bpm,nb=Math.floor((dur-offset)/bar);if(nb<6||!an||!an.chroma)return[];
-  const stems=tracks.map(t=>{const b=t.orig||t.buffer,sr=b.sampleRate,rms=[];
-    for(let i=0;i<nb;i++){const a=Math.floor((offset+i*bar)*sr),e=Math.min(b.length,Math.floor((offset+(i+1)*bar)*sr));let q=0,c=0;
-      for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let j=a;j<e;j+=16){q+=d[j]*d[j];c++}}rms.push(Math.sqrt(q/Math.max(1,c)))}
-    return{name:t.name,rms}});
-  const chroma=[];for(let i=0;i<nb;i++){const c=new Array(12).fill(0),f0=Math.max(0,Math.floor((offset+i*bar-an.chLag)*an.chFps)),f1=Math.min(an.chroma.length/12,Math.ceil((offset+(i+1)*bar-an.chLag)*an.chFps));
-    for(let f=f0;f<f1;f++)for(let k=0;k<12;k++)c[k]+=an.chroma[f*12+k];chroma.push(c)}
-  return segmentSong(stems,chroma).map((g,i)=>({name:g.name,start:i===0?0:offset+g.bar*bar}));
-}
+  const said=an&&an.guide?CueDetect.fromGuide(an.guide,bpm,beats,offset,dur):[];
+  return said.length?said:CueDetect.suggest(tracks,bpm,beats,offset,dur,an)}
 
 /* ---------- song details & timing dialog ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-half],[data-dbl]');if(!b)return;e.preventDefault();
@@ -2324,7 +2198,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-half],[dat
 function openSongDlg(){
   const s=songs[cur];if(!s)return;
   $('#sdTitle').value=s.title;$('#sdKey').value=s.key;$('#sdBpm').value=s.bpm;$('#sdSig').value=String(s.beats);$('#sdOff').value=(s.offset||0).toFixed(2);$('#sdPC').value=s.midiPC!=null?s.midiPC+1:'';
-  $('#sdMsg').textContent='';$('#sdDetect').disabled=!s.ready;$('#sdMatch').disabled=!s.ready;taps=[];
+  $('#sdShareRow').hidden=!isSuper()||!!s.home;$('#sdMsg').textContent='';$('#sdDetect').disabled=!s.ready;$('#sdMatch').disabled=!s.ready;taps=[];
   try{$('#songDlg').showModal()}catch(e){$('#songDlg').setAttribute('open','')}
 }
 const closeSongDlg=()=>{try{$('#songDlg').close()}catch(e){$('#songDlg').removeAttribute('open')}};
@@ -2463,8 +2337,8 @@ $('#arrEdit').onclick=()=>{const s=songs[cur];if(!s)return;
   if(!arranging){openArr();return}
   if(sameOrder(tidyOrder(s,draft),savedIds(s)||natIds(s))){endArranging('No changes to save.');return}
   $('#arrSave').hidden=false;$('#svMine').focus()};
-$('#svMine').onclick=()=>{const s=songs[cur];if(!s.baseKT)s.baseKT=s.loadKT||{semis:0,tempo:1};draft=tidyOrder(s,draft);s.mine=[...draft];s.mineKT=curKT(s);curSet.arrSel=curSet.arrSel||{};curSet.arrSel[s.id]='mine';shareSave(s);endArranging(`Saved as your arrangement, in ${playKey(s)} at ${playBpm(s)} BPM.`)};
-$('#svOrig').onclick=()=>{const s=songs[cur];s.baseKT=curKT(s);draft=tidyOrder(s,draft);s.base=sameOrder(draft,natIds(s))?null:[...draft];curSet.arrSel=curSet.arrSel||{};curSet.arrSel[s.id]='original';shareSave(s);endArranging('This order is now the original.')};
+$('#svMine').onclick=()=>{const s=songs[cur];if(!s.baseKT)s.baseKT=s.loadKT||{semis:0,tempo:1};draft=tidyOrder(s,draft);s.mine=[...draft];s.mineKT=curKT(s);curSet.arrSel=curSet.arrSel||{};curSet.arrSel[s.id]='mine';shareSave(s);endArranging(`Saved as your arrangement, in ${playKey(s)} at ${playBpm(s)} BPM.${branchNote(s)}`)};
+$('#svOrig').onclick=()=>{const s=songs[cur];s.baseKT=curKT(s);draft=tidyOrder(s,draft);s.base=sameOrder(draft,natIds(s))?null:[...draft];curSet.arrSel=curSet.arrSel||{};curSet.arrSel[s.id]='original';shareSave(s);endArranging('This order is now the original.'+branchNote(s))};
 $('#svKeep').onclick=()=>{$('#arrSave').hidden=true};
 $('#svDrop').onclick=()=>endArranging('Changes discarded.');
 $('#arrCancel').onclick=()=>endArranging('Rearrangement cancelled. The previous order is back.');
@@ -2912,10 +2786,10 @@ $('#mkRen').onclick=()=>{const s=songs[cur];if(!s)return;const name=$('#mkName')
   if(k<0){status('Move the playhead into a section first.');return}if(!name){status('Type the new name in the marker box first.');$('#mkName').focus();return}
   const old=s.sections[k].name;s.sections[k].name=name;$('#mkName').value='';renderSections();persist(s);status(`Renamed “${old}” to “${name}”.`)};
 $('#mkSug').onclick=async e=>{const s=songs[cur],b=e.currentTarget;if(!s||!s.ready)return;
-  if(s.sections.length&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Replace all markers? Tap again';setTimeout(()=>{delete b.dataset.arm;b.textContent='Suggest markers'},3500);return}
+  if(s.sections.length&&!b.dataset.arm){b.dataset.arm=1;b.textContent=s.mine&&s.mine.length?'Replace markers and your arrangement? Tap again':'Replace all markers? Tap again';setTimeout(()=>{delete b.dataset.arm;b.textContent='Suggest markers'},3500);return}
   delete b.dataset.arm;b.textContent='Listening…';b.disabled=true;
-  try{const an=await analyzeStems(s.tracks);const sec=suggestSections(s.tracks,s.bpm,s.beats,s.offset||0,s.duration,an);
-    if(sec.length){s.sections=sec;T.loop=-1;s.base=null;s.mine=null;if(draft)draft=null;renderSections();persist(s);status(`Suggested ${sec.length} markers: ${sec.map(x=>x.name).join(', ')}. Rename any that are wrong.`)}
+  try{const an=await analyzeStems(s.tracks,()=>{b.textContent='Listening to the guide…'});const sec=suggestSections(s.tracks,s.bpm,s.beats,s.offset||0,s.duration,an);
+    if(sec.length){s.sections=sec;T.loop=-1;s.base=null;s.mine=null;if(draft)draft=null;renderSections();persist(s);status(`${an.guide&&sec.length&&CueDetect.fromGuide(an.guide,s.bpm,s.beats,s.offset||0,s.duration).length?'From the guide track,':'Suggested'} ${sec.length} markers: ${sec.map(x=>x.name).join(', ')}. Rename any that are wrong.`)}
     else status('No clear sections were found in this song.')}
   catch(err){status('Markers could not be suggested for this song.')}
   b.textContent='Suggest markers';b.disabled=false};
@@ -2949,7 +2823,7 @@ const safeName=t=>String(t||'song').replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,
 const okKT=x=>x&&typeof x==='object'&&isFinite(x.semis)&&isFinite(x.tempo)?{semis:Math.max(-12,Math.min(12,+x.semis)),tempo:Math.max(.5,Math.min(2,+x.tempo))}:null;
 const okIds=x=>Array.isArray(x)&&x.length&&x.every(v=>typeof v==='string')?[...x]:null;
 function validInfo(j){return j&&typeof j==='object'&&j.app==='worship-trax'&&isFinite(j.bpm)&&Array.isArray(j.sections)}
-function songInfo(s){ensureIds(s);return{app:'worship-trax',kind:'song',v:1,main:isMain(),dur:s.duration||null,title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,
+function songInfo(s){ensureIds(s);return{app:'worship-trax',kind:'song',v:1,main:isMain()&&!s.home,dur:s.duration||null,title:s.title,key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,
   sections:(s.sections||[]).map(x=>({id:x.id,name:x.name,start:x.start})),...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,
   ...(s.wantKT||curKT(s)),midiPC:s.midiPC??null,stems:s.tracks.map(t=>({file:t.file||null,name:t.name,vol:t.vol,pan:t.pan,mute:!!t.mute,solo:!!t.solo,route:t.route}))}}
 function applyInfo(s,j,withMix){
@@ -2975,11 +2849,15 @@ function mergeInfo(s,j){
   return true}
 function saveFile(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-$('#sdShare').onclick=()=>{const s=applySongDetails();if(!s)return;saveFile(`${safeName(s.title)}.worshiptrax.json`,songInfo(s));
+$('#sdShare').onclick=()=>{if(!isSuper())return;const s=applySongDetails();if(!s||s.home)return;saveFile(`${safeName(s.title)}.worshiptrax.json`,songInfo(s));
   $('#sdMsg').textContent=`Saved “${safeName(s.title)}.worshiptrax.json”. Put it in the song’s folder in the shared track library.`};
-/* Info for songs that aren't on this computer yet, from a setlist file. Used when the song is added. */
+/* Info for songs that aren't on this computer yet, from a setlist file or a setlist on the server. Used when the song is added.
+   team: it came from a branch's shared setlist. That branch's arrangement, key and tempo are used from the setlist itself, so
+   the song's own version here is the library's (lib), or else just the timing and markers in the recording's order. */
 let pendingInfo={};
-function pendingFor(title){const j=pendingInfo[normTitle(title)];return validInfo(j)?j:null}
+function pendingFor(title,lib){const j=pendingInfo[normTitle(title)];if(!validInfo(j))return lib||null;if(!j.team||j.main&&!lib)return j;
+  return lib||{...j,base:null,mine:null,baseCut:null,mineCut:null,baseKT:null,mineKT:null,semis:0,tempo:1}}
+async function infoIn(files){for(const f of files.filter(x=>INFO_RX.test(x.name))){try{const j=JSON.parse(await f.text());if(validInfo(j))return j}catch(e){}}return null}
 function dropPending(title){const k=normTitle(title);if(pendingInfo[k]){delete pendingInfo[k];if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{})}}
 $('#slExport').onclick=()=>{$('#slMenuBox').hidden=true;
   saveFile(`${safeName(curSet.name)}.worshiptrax-setlist.json`,{app:'worship-trax',kind:'setlist',v:1,name:curSet.name,fade:curSet.fade||6,
@@ -3008,19 +2886,23 @@ function openSetlistFile(j){
   try{$('#impDlg').showModal()}catch(e){$('#impDlg').setAttribute('open','')}}
 $('#impClose').onclick=()=>{try{$('#impDlg').close()}catch(e){$('#impDlg').removeAttribute('open')}};
 /* Download a song from the shared track library (desktop app) and add it. It goes into its place in the open setlist. */
-async function fetchFromLibrary(t,say,o={}){ // o.set: the setlist it's for, if another one gets opened meanwhile. o.ready: wait for this before the heavy part
+async function fetchFromLibrary(t,say,o={}){ // o.set: the setlist it's for, if another one gets opened meanwhile. o.slot(size) and o.turn(say): wait for these before downloading and before the heavy part
   await loadLibList(false);if(!LIBX.songs)throw new Error('Couldn’t load the shared track library.');
   let x=CueLibrary.findSong(LIBX.songs,t);if(!x&&Date.now()-(LIBX.at||0)>60e3){await loadLibList(true);x=CueLibrary.findSong(LIBX.songs,t)} // it may have been added to the library just now
   if(!x){const e=new Error(`“${t}” isn’t in the shared track library yet.`);e.notFound=true;throw e}
-  say('downloading…');const off=DESK.onLibraryProgress(p=>{if(p.total)say(`downloading ${Math.min(99,Math.floor(p.got/p.total*100))}%`)});
+  if(o.slot)await o.slot(x.size||0);
+  say('downloading…');const off=DESK.onLibraryProgress(p=>{if(p.total&&p.id===x.id)say(`downloading ${Math.min(99,Math.floor(p.got/p.total*100))}%`)});
   let r;try{r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId})}finally{off()}
   if(!r||!r.ok)throw new Error(`Couldn’t download “${t}”. Try again, or add it with + Add song.`);
-  if(o.ready)await o.ready(say);
+  if(o.turn)await o.turn(say);
   let files=r.files.map(f=>{const file=new File([f.data],f.name);file.zipPath=f.path;return file}),out=[];
   for(const f of files){if(/\.zip$/i.test(f.name))out.push(...await unzip(f));else out.push(f)}
   const audio=out.filter(f=>isAudio(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!audio.length)throw new Error(`Couldn’t find audio for “${t}” in the shared library.`);
-  say('adding…');const info=pendingFor(t);ensureAudio();
-  return createSong(makeJob(audio,t,info),info?{set:o.set,title:info.title&&normTitle(info.title)===normTitle(t)?info.title:t,key:info.key,bpm:info.bpm,beats:info.beats,offset:info.offset}:{set:o.set,title:t})}
+  say('adding…');const info=pendingFor(t,await infoIn(out));ensureAudio();
+  const job=makeJob(audio,t,info);let an=null;
+  if(!info){say('finding the sections…');try{an=job.analysis=await analyzeStems((await job.promise).tracks)}catch(e){}} // nobody has saved markers or timing for it
+  if(an)return createSong(job,{set:o.set,title:t,key:an.key,bpm:an.bpm,beats:an.beats,offset:an.offset});
+  return createSong(job,info?{set:o.set,title:info.title&&normTitle(info.title)===normTitle(t)?info.title:t,key:info.key,bpm:info.bpm,beats:info.beats,offset:info.offset}:{set:o.set,title:t})}
 $('#impGet').onclick=async()=>{const btn=$('#impGet');btn.disabled=true;const msg=$('#impMsg');msg.textContent='Loading the song list…';
   await loadLibList(false);if(!LIBX.songs){msg.textContent='Couldn’t load the shared track library. Add the songs with + Add song instead.';btn.disabled=false;return}
   let got=0;
@@ -3030,34 +2912,47 @@ $('#impGet').onclick=async()=>{const btn=$('#impGet');btn.disabled=true;const ms
     catch(e){if(li)li.textContent=e.notFound?`${t}: not in the shared library`:`${t}: couldn’t download it. Try again, or add it with + Add song.`}}
   msg.textContent=impMissing.length?`Added ${got}. ${impMissing.length} still missing.`:`All the songs are here now.`;btn.hidden=!impMissing.length;btn.disabled=false};
 /* A song in the setlist that isn't on this computer: greyed out, with a button to get it from the shared library. */
-const GET={k:null,msg:''};
-function missRow(p,n,BIN){const busy=GET.k===p.k,t=p.t||(pendingInfo[p.k]&&pendingInfo[p.k].title)||p.k;
-  const btn=DESK?`<button class="btn mini" data-get="${esc(p.k)}" ${GET.k&&!busy?'disabled':''} title="Download it from the shared track library">${busy?esc(GET.msg||'…'):'Get from library'}</button>`
+const GET=new Map(); // song key -> what's happening with it now
+/* Lets jobs in, in order, while fewer than n are inside and their sizes add up to no more than max (a bigger one goes in alone).
+   Resolves with a function that gives the place back. */
+function gate(n,max=Infinity){let inside=0,sum=0;const q=[];
+  const next=()=>{while(q.length&&(!inside||inside<n&&sum+q[0].size<=max)){const {size,res}=q.shift();inside++;sum+=size;let out=false;res(()=>{if(out)return;out=true;inside--;sum-=size;next()})}};
+  return size=>new Promise(res=>{q.push({size:size||0,res});next()})}
+/* Songs download a few at a time, but are decoded one by one, so a phone's memory doesn't fill up. Songs someone
+   asked for don't queue behind the ones that download by themselves, which may be waiting for a song to end. */
+const AUTO_N=3,autoSlot=gate(AUTO_N,1e8),askSlot=gate(AUTO_N,1e8),decodeTurn=gate(1);
+function missRow(p,n,BIN){const busy=GET.has(p.k),t=p.t||(pendingInfo[p.k]&&pendingInfo[p.k].title)||p.k;
+  const btn=DESK?`<button class="btn mini" data-get="${esc(p.k)}" title="Download it from the shared track library">${busy?esc(GET.get(p.k)||'…'):'Get from library'}</button>`
     :`<a class="btn mini" href="${esc(LIBRARY.link)}" target="_blank" rel="noopener" title="Open the shared track library, then add the song with + Add song">Get from library ↗</a>`;
   return `<li class="prow"><span class="n">${String(n+1).padStart(2,'0')}</span><b title="${esc(t)}">${esc(t)}</b><small>Not on this computer yet</small><span class="pa">${btn}<button class="ibtn rm" data-prm="${esc(p.k)}" title="Take it off this setlist" aria-label="Take ${esc(t)} off this setlist">${BIN}</button></span></li>`}
-async function getMissing(k,auto){if(!DESK||GET.k)return;const set=curSet,p=(curSet.pending||[]).find(x=>x.k===k);if(!p)return;const t=p.t||(pendingInfo[k]&&pendingInfo[k].title)||k;
-  const paint=()=>{const b=$(`#songs [data-get="${CSS.escape(k)}"]`);if(b)b.textContent=GET.msg||'…'};
+async function getMissing(k,auto){if(!DESK||GET.has(k))return;const set=curSet,p=(curSet.pending||[]).find(x=>x.k===k);if(!p)return;const t=p.t||(pendingInfo[k]&&pendingInfo[k].title)||k;
+  const paint=()=>{const b=$(`#songs [data-get="${CSS.escape(k)}"]`);if(b)b.textContent=GET.get(k)||'…'},back=[];
   if(!auto){AG.miss.delete(k);noAuto(k,false)}
-  GET.k=k;GET.msg='…';renderSetlist();
-  try{const song=await fetchFromLibrary(t,m=>{GET.msg=m;paint()},{set,ready:auto&&(async say=>{while(T.playing){say('after this song');await new Promise(r=>setTimeout(r,1000))}})});
+  GET.set(k,auto?'waiting…':'…');renderSetlist();
+  try{const song=await fetchFromLibrary(t,m=>{GET.set(k,m);paint()},{set,slot:async size=>{back.push(await(auto?autoSlot:askSlot)(size))},
+      turn:async say=>{for(;;){while(auto&&T.playing){say('after this song');await new Promise(r=>setTimeout(r,1000))}
+        say('adding…');const done=await decodeTurn();if(!auto||!T.playing){back.push(done);return}done()}}});
+    AG.tries.delete(k);
     if(set===curSet&&cur<0&&songs.length&&!T.playing)loadSong(0);
     if(auto){if(song.saving&&!await song.saving||song.unsaved){AG.full=true;status('There’s no room left on this device for more songs, so the rest weren’t downloaded.');return}
       if(songs[cur]!==song&&!T.playing&&!song.prep)freeSong(song)} // stored now; it's loaded again when it's needed, so a long setlist doesn't fill the memory
     AG.got=true;status(`Added “${song.title}” from the shared library.`)}
-  catch(e){AG.miss.set(k,Date.now());status(e.notFound?`${e.message} Add it with + Add song, or ask gene to add it to the shared library.`:e.message)}
-  finally{GET.k=null;GET.msg='';renderSetlist();autoGet()}}
-/* An open shared setlist downloads the songs this device doesn't have, one at a time and never starting during a song.
-   One that couldn't be downloaded is tried again after 10 minutes, or as soon as the internet is back. One deleted
+  catch(e){const n=(AG.tries.get(k)||0)+1;AG.tries.set(k,n);AG.miss.set(k,Date.now()+(e.notFound||n>2?600e3:n*20e3));status(e.notFound?`${e.message} Add it with + Add song, or ask gene to add it to the shared library.`:e.message)}
+  finally{back.forEach(f=>f());GET.delete(k);renderSetlist();autoGet()}}
+/* An open shared setlist downloads the songs this device doesn't have, a few at a time and never starting during a song.
+   One that isn't in the library is looked for again after 10 minutes. One that couldn't be downloaded is tried again after
+   20 and then 40 seconds, then every 10 minutes, or as soon as the internet is back. One deleted
    from this device on purpose stays away until someone presses Get from library. */
-const AG={miss:new Map(),full:false,got:false,timer:0};
+const AG={miss:new Map(),tries:new Map(),full:false,got:false,timer:0};
 let NO_AUTO=[];try{NO_AUTO=JSON.parse(localStorage.getItem('cueline-no-auto')||'[]')}catch(e){}
 function noAuto(k,on){if(NO_AUTO.includes(k)===on)return;NO_AUTO=NO_AUTO.filter(x=>x!==k);if(on)NO_AUTO.push(k);try{localStorage.setItem('cueline-no-auto',JSON.stringify(NO_AUTO))}catch(e){}}
 function autoGet(){clearTimeout(AG.timer);AG.timer=setTimeout(()=>{
-  if(!DESK||!LIBRARY.link||GET.k||AG.full||T.playing||LIBX.busy!=null||!navigator.onLine||!curSet||!curSet.team||slTab!=='shared'||document.visibilityState!=='visible')return;
+  if(!DESK||!LIBRARY.link||GET.size>=AUTO_N||AG.full||T.playing||LIBX.busy!=null||!navigator.onLine||!curSet||!curSet.team||slTab!=='shared'||document.visibilityState!=='visible')return;
   if($('#impDlg').open||navigator.connection&&navigator.connection.saveData)return;
-  const p=setRows().map(r=>r.p).find(p=>p&&!NO_AUTO.includes(p.k)&&normTitle(p.t||'')===p.k&&!(Date.now()-(AG.miss.get(p.k)||0)<600e3));if(p)getMissing(p.k,true);
-  else if(AG.got){AG.got=false;if(songs[cur])preloadSetlist(songs[cur])}},400)}
-window.addEventListener('online',()=>{AG.miss.clear();autoGet();teamSync(true)});
+  const next=setRows().map(r=>r.p).filter(p=>p&&!GET.has(p.k)&&!NO_AUTO.includes(p.k)&&normTitle(p.t||'')===p.k&&Date.now()>=(AG.miss.get(p.k)||0));
+  for(const p of next.slice(0,AUTO_N-GET.size))getMissing(p.k,true);
+  if(!GET.size&&AG.got){AG.got=false;if(songs[cur])preloadSetlist(songs[cur])}},400)}
+window.addEventListener('online',()=>{AG.miss.clear();AG.tries.clear();autoGet();teamSync(true)});
 
 /* ---------- team setlists ----------
    Worship leaders, pastors and gene sign in, and the setlist menu offers "Share with the <branch> team". Everyone who
@@ -3070,7 +2965,8 @@ window.addEventListener('online',()=>{AG.miss.clear();autoGet();teamSync(true)})
    A shared setlist brings the leader's version of each song: key, tempo, timing, markers and arrangement (not the mix).
    It's only used while that setlist is open. The song's own version waits in song.home, comes back in My setlists, and is
    the one saved with the song. Changes made here in a shared setlist sit in team.local, by title: a leader's go up to the
-   team, anyone else's stay. Outside shared setlists the main computer still wins (mergeInfo). */
+   team, anyone else's stay. Changes in a shared setlist belong to that branch only: they never become the song's own version, never
+   go to the shared library, and aren't marked as the main computer's (main:false), so no other branch gets them. */
 const TS={timers:new Map(),busy:false,last:0};
 const teamApi=()=>{const t=window.traxTeam;return t&&t.setlists&&t.setlists.branch()?t.setlists:null};
 const teamCanEdit=()=>{const a=teamApi();return!!(a&&a.canEdit())};
@@ -3078,7 +2974,7 @@ const teamName=()=>{const a=teamApi();return a?a.branchName():'Team'};
 const selFor=(set,s)=>(set.arrSel&&set.arrSel[s.id])||(s.mine&&s.mine.length?'mine':'original');
 const VER=['key','bpm','beats','offset','sections','base','mine','baseKT','mineKT','semis','tempo'];
 const verOf=s=>Object.fromEntries(VER.map(k=>[k,s[k]]));
-const ownVer=s=>s.home?{...s,...s.home}:s; // the song as this device has it, whatever setlist is open
+const ownVer=s=>s.home?{...s,...s.home,home:null}:s; // the song as this device has it, whatever setlist is open
 const songSnap=s=>{ensureIds(s);return{key:s.key,bpm:s.bpm,beats:s.beats,offset:s.offset||0,sections:s.sections.map(x=>({id:x.id,name:x.name,start:x.start})),...orderOut(s),baseKT:s.baseKT||null,mineKT:s.mineKT||null,...(s.wantKT||curKT(s))}};
 /* Another recording of the song (a different length) can't use the leader's markers and timing, so it keeps its own. */
 const fits=(s,j)=>validInfo(j)&&!(j.dur&&s.duration&&Math.abs(j.dur-s.duration)>1.5);
@@ -3106,7 +3002,7 @@ function teamSongs(set){const t=set.team,prev=new Map(((t&&t.songs)||[]).map(x=>
   return setRows(set).map(r=>{if(r.p){const o=prev.get(r.p.k);return{title:r.p.t||(o&&o.title)||r.p.k,trans:r.p.trans||'stop',sel:r.p.sel||'original',info:(o&&o.info)||pendingInfo[r.p.k]||null}}
     const v=t?r.s:ownVer(r.s),k=normTitle(v.title),o=prev.get(k),l=t&&t.local&&t.local[k];let info=(o&&o.info)||songInfo(v);
     if(!t){const kt=r.s===songs[cur]&&set===curSet?null:ktFor(set,v);if(kt)info={...info,...kt}} // not opened yet: the key and tempo it will open in
-    if(l){const {baseCut,mineCut,...rest}=info;info={...rest,main:isMain(),dur:v.duration||null,...l}}
+    if(l){const {baseCut,mineCut,...rest}=info;info={...rest,main:false,dur:v.duration||null,...l}}
     return{title:v.title,trans:(set.trans&&set.trans[v.id])||'stop',sel:selFor(set,v),info}})}
 const teamSig=(set,list)=>JSON.stringify({name:set.name,songs:list});
 /* A setlist as its songs, order, endings and arrangements. In My setlists the chosen arrangement itself counts too. */
@@ -3118,7 +3014,7 @@ function ownCheck(set){const t=set.team;if(!t.base)return;const now=setBase(set)
 /* The song is being deleted from this device: a shared setlist keeps its place, greyed out. */
 function keepPlace(set,s){noAuto(normTitle(s.title),true);const rows=setRows(set),n=rows.findIndex(r=>r.s===s);if(n<0)return;const k=normTitle(s.title),o=(set.team.songs||[]).find(x=>normTitle(x.title)===k);
   set.order=rows.map(r=>r.p?r.p.k:normTitle(r.s.title));set.pending=[...(set.pending||[]),{k,t:s.title,at:n,trans:(set.trans&&set.trans[s.id])||'stop',sel:selFor(set,s)}];
-  if(!pendingInfo[k]){pendingInfo[k]=(o&&o.info)||songInfo(s);if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{})}}
+  if(!pendingInfo[k]){pendingInfo[k]={...((o&&o.info)||songInfo(s)),team:true};if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{})}}
 /* keep: only songs were changed here, so the list follows the team and those songs stay as they are here. */
 function applyTeamRow(set,row,keep){const old=set.team;
   applyRow(set,row,list=>{setTeam(set,row,list);const t=set.team;t.sig=teamSig(set,teamSongs(set));if(!keep||!old.local)return;
@@ -3136,7 +3032,7 @@ function applyRow(set,row,then){
     if(s){if(validInfo(x.info)&&atHome(s,()=>mergeInfo(s,x.info))){s.loadKT=null;persist(s);changed=true}
       const mine=row.branch_id&&fits(s,x.info)?okIds(x.info.mine):ownVer(s).mine;
       set.ids.push(s.id);set.trans[s.id]=trans;set.arrSel[s.id]=sel==='mine'&&!(mine&&mine.length)?'original':sel}
-    else{set.pending.push({k,t:x.title.slice(0,80),at:i,trans,sel});if(validInfo(x.info)&&(x.info.main||!pendingInfo[k]))pendingInfo[k]=x.info}});
+    else{set.pending.push({k,t:x.title.slice(0,80),at:i,trans,sel});const had=pendingInfo[k];if(validInfo(x.info)&&(x.info.main||!had||had.team&&!row.branch_id))pendingInfo[k]=row.branch_id?{...x.info,team:true}:x.info}});
   if(DB.db)DB.put('meta',pendingInfo,'pending-info').catch(()=>{});
   if(set!==curSet){then(list);return}
   const i0=cur;songs.length=0;for(const id of set.ids){const x=library.get(id);if(x&&!songs.includes(x))songs.push(x)}
@@ -3268,31 +3164,34 @@ $('#pinOk').onclick=tryPin;$('#pinIn').addEventListener('keydown',e=>{if(e.key==
 /* The main computer is the one that owns the shared track library. Its saved markers and arrangements are the
    master copy: they're marked as such in song and setlist files, and in the desktop app they're also written into
    the library folder that OneDrive syncs on this computer, so the library has them. Saves on any other computer
-   stay on that computer. A test build is never the main computer. */
+   stay on that computer. A test build is never the main computer, and neither is one where the super admin isn't signed in. */
 const TEST_BUILD=new URLSearchParams(location.search).get('test')==='1';
 let mainPC=(()=>{try{return localStorage.getItem('cueline-main')==='1'}catch(_){return false}})();
-const isMain=()=>mainPC&&!TEST_BUILD;
+const isSuper=()=>{const t=window.traxTeam;return!!(t&&t.signedIn&&t.me.role==='super_admin'&&!t.me.disabled)};
+const isMain=()=>mainPC&&!TEST_BUILD&&isSuper();
 const SHARE={folder:null},WD=window.cuelineDesktop||null; // the desktop app's features (DESK is set up further down)
-function renderMainPC(){$('#arMain').checked=isMain();$('#arMain').disabled=TEST_BUILD;
+function renderMainPC(){$('#sgSaves').hidden=!isSuper();$('#arMain').checked=isMain();$('#arMain').disabled=TEST_BUILD;
   const desk=!!(WD&&WD.saveSongInfo);$('#arFolderRow').hidden=!(isMain()&&desk);
   $('#arMainNote').textContent=TEST_BUILD?'This is a test build. Its saves stay in its own copy of your songs and never reach the installed app or the shared library.'
     :!isMain()?'Leave this off on every other computer. Their saves stay on their own computer.'
-    :desk?(SHARE.folder?'Each time you save an arrangement, the song’s info file in the library folder is updated, and OneDrive uploads it.':'Choose the track library folder that OneDrive syncs on this computer. Your saves then update the song info files in it.')
+    :desk?(SHARE.folder?'Each time you save an arrangement, the song’s info file in the library folder is updated, and OneDrive uploads it. Changes made in a branch’s shared setlist stay with that branch; to change the library, open the song in My setlists.':'Choose the track library folder that OneDrive syncs on this computer. Your saves then update the song info files in it.')
     :'Song and setlist files you save from here are marked as the main copy. Put a song’s file in its folder in the shared track library.';
   $('#arFolder').textContent=SHARE.folder?'Change folder…':'Choose the library folder…';$('#arFolderOff').hidden=!SHARE.folder;
   $('#arFolderMsg').textContent=SHARE.folder?SHARE.folder:''}
-$('#arMain').addEventListener('change',e=>{mainPC=e.target.checked;try{localStorage.setItem('cueline-main',mainPC?'1':'0')}catch(_){}renderMainPC()});
+$('#arMain').addEventListener('change',e=>{if(!isSuper()){renderMainPC();return}mainPC=e.target.checked;try{localStorage.setItem('cueline-main',mainPC?'1':'0')}catch(_){}renderMainPC()});
 if(WD&&WD.libraryFolder)WD.libraryFolder().then(r=>{if(r&&r.ok)SHARE.folder=r.path||null;renderMainPC()}).catch(()=>{});
 $('#arFolder').onclick=async()=>{const r=await WD.pickLibraryFolder();if(r&&r.ok){SHARE.folder=r.path;renderMainPC()}else if(r&&r.reason!=='cancel')$('#arFolderMsg').textContent='Couldn’t use that folder.'};
 $('#arFolderOff').onclick=async()=>{await WD.forgetLibraryFolder();SHARE.folder=null;renderMainPC()};
-renderMainPC();
+renderMainPC();window.addEventListener('trax-team',renderMainPC); // someone signed in or out
 const SHARE_WHY={nosong:'its folder wasn’t found in the library folder',nofolder:'the library folder isn’t there any more',write:'the file couldn’t be written',bad:'the song info couldn’t be saved'};
 const shareTimers=new Map();
+const branchNote=s=>s.home&&teamCanEdit()&&!curSet.team.own?` Only the ${teamName()} team gets it.`:'';
 function shareSave(s){ // main computer: update the song's info file in the synced library folder
-  if(s&&s.home&&isMain())s.home=verOf(s); // the main computer's saves are everyone's, so they're its own version too
-  if(!s||!isMain()||!SHARE.folder||!(WD&&WD.saveSongInfo))return;clearTimeout(shareTimers.get(s.id));
+  if(!s||s.home||!mainPC||TEST_BUILD||!SHARE.folder||!(WD&&WD.saveSongInfo))return; // s.home: a shared setlist is open, and its changes are that branch's only
+  clearTimeout(shareTimers.get(s.id));
   shareTimers.set(s.id,setTimeout(async()=>{shareTimers.delete(s.id);
-    try{const r=await WD.saveSongInfo(s.title,songInfo(s));if(r&&!r.ok)status(`Saved here, but couldn’t update “${s.title}” in the shared library: ${SHARE_WHY[r.reason]||'something went wrong'}.`)}
+    if(!isMain()){if(!window.traxTeam||!window.traxTeam.signedIn)status('Saved on this computer only. The super admin has to be signed in to update the shared library.');return}
+    try{const r=await WD.saveSongInfo(s.title,songInfo(ownVer(s)));if(r&&!r.ok)status(`Saved here, but couldn’t update “${s.title}” in the shared library: ${SHARE_WHY[r.reason]||'something went wrong'}.`)}
     catch(e){status(`Saved here, but couldn’t update “${s.title}” in the shared library.`)}},800))}
 $('#setPin').value=lockState.pin||'';
 $('#setPin').addEventListener('change',e=>{lockState.pin=e.target.value.trim();saveLock()});
@@ -3502,12 +3401,15 @@ function vcGrammar(){const set=new Set([...VC_CMDS,...VC_SECTIONS]);for(const w 
 function vcRebuild(){if(!VC.model||!VC.actx)return;try{VC.rec&&VC.rec.remove()}catch(e){}
   VC.rec=new VC.model.KaldiRecognizer(VC.actx.sampleRate,JSON.stringify(vcGrammar()));VC.rec.on('result',m=>vcHeard(m&&m.result&&m.result.text))}
 function loadScript(src){return new Promise((res,rej)=>{if(window.Vosk)return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('script'));document.head.appendChild(sc)})}
+let modelJob=null; // loaded once, for voice cues and for guide tracks
+function speechModel(say){if(VC.model)return Promise.resolve(VC.model);if(say)say();
+  return modelJob=modelJob||(async()=>{
+    try{const r=await fetch('models/vosk-en.tar.gz',{method:'HEAD'});if(!r.ok)throw new Error('nomodel')}catch(e){throw new Error('nomodel')}
+    await loadScript('vendor/vosk.js');return VC.model=await Vosk.createModel(new URL('models/vosk-en.tar.gz',location.href).href)})().catch(e=>{modelJob=null;throw e})}
 async function vcStart(){
   if(VC.starting||VC.proc)return;VC.starting=true;vcUI('Starting…');
   try{
-    try{const r=await fetch('models/vosk-en.tar.gz',{method:'HEAD'});if(!r.ok)throw new Error('nomodel')}catch(e){throw new Error('nomodel')}
-    await loadScript('vendor/vosk.js');
-    if(!VC.model){vcUI('Loading the speech model…');VC.model=await Vosk.createModel(new URL('models/vosk-en.tar.gz',location.href).href)}
+    await speechModel(()=>vcUI('Loading the speech model…'));
     VC.stream=await openMic({audio:{deviceId:VC.cfg.dev?{exact:VC.cfg.dev}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
     try{VC.actx=new AudioContext({sampleRate:16000})}catch(e){VC.actx=new AudioContext()}
     const src=VC.actx.createMediaStreamSource(VC.stream);VC.proc=VC.actx.createScriptProcessor(4096,1,1);
@@ -3887,7 +3789,7 @@ async function takeFiles(list,title){
       if(/\.zip$/i.test(f.name)){const got=await unzip(f);files.push(...got);title=title||zipTitle(got.filter(x=>isAudio(x.name)),f.name)}
       else if(isAudio(path)||INFO_RX.test(f.name))files.push(f)}}
   catch(err){msg.textContent='That ZIP file could not be opened. Unzip it and choose the folder instead.';return}
-  let info=null;for(const f of files.filter(x=>INFO_RX.test(x.name))){try{const j=JSON.parse(await f.text());if(validInfo(j)){info=j;break}}catch(e){}}
+  const info=await infoIn(files);
   files=files.filter(x=>isAudio(x.name));
   files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   if(!files.length){msg.textContent='No audio files were found. Stems can be WAV, MP3, M4A, AIFF, FLAC or OGG.';return}
@@ -3902,7 +3804,7 @@ $('#fDir').addEventListener('change',e=>{const l=[...e.target.files];e.target.va
    file in the public downloads repository, so it can change without a new version of the app. */
 const PUBLIC={repo:'eugeno191-cloud/cueline-downloads',site:'https://eugeno191-cloud.github.io/cueline-downloads/'};
 const LIBRARY={name:'Shared track library',link:'https://amcokc-my.sharepoint.com/:f:/g/personal/amcokcm_amcokc_org/IgApWfvAR6_cRKYhegr3O8ZGAWMvjBX2DJPpQ8qipG-Ow3M?e=X3JtoA'};
-const LIBX={songs:null,at:0,next:null,loading:false,busy:null};
+const LIBX={songs:null,at:0,next:null,loading:null,busy:null};
 function applyLib(c){if(!c||typeof c.link!=='string'||!/^https:\/\//.test(c.link))return;if(c.link!==LIBRARY.link){LIBX.songs=null;LIBX.at=0}LIBRARY.link=c.link;$('#libOpen').href=c.link;$('#libBox').hidden=false;
   if(typeof c.relay==='string'&&/^(https:\/\/[^/?#]+|http:\/\/localhost(:\d+)?)\/?$/.test(c.relay))LIBRARY.relay=c.relay.replace(/\/$/,'')}
 $('#libOpen').href=LIBRARY.link;$('#libBox').hidden=!LIBRARY.link;
@@ -3920,11 +3822,11 @@ if(APP_VERSION&&location.protocol==='app:')setTimeout(()=>{fetch(`https://api.gi
 let DESK=window.cuelineDesktop&&window.cuelineDesktop.libraryList?window.cuelineDesktop:null;
 function webLibrary(relay){
   const lib=window.CueLibrary.createLibrary({fetch:(url,opts)=>fetch(`${relay}/p?u=${encodeURIComponent(url)}`,opts),visit:async link=>link}); // the relay gets guest access itself
-  const why=err=>err.code||(err.status?'http'+err.status:'network');let prog=null;
+  const why=err=>err.code||(err.status?'http'+err.status:'network');const prog=new Set();
   return{
     libraryList:async link=>{try{return{ok:true,...(await lib.list(link))}}catch(err){return{ok:false,reason:why(err)}}},
-    libraryDownload:async song=>{let last=0;try{const files=await lib.download(song,(got,total)=>{const now=Date.now();if(prog&&now-last>120){last=now;prog({id:song.id,got,total})}});return{ok:true,files}}catch(err){return{ok:false,reason:why(err)}}},
-    onLibraryProgress:cb=>{prog=cb;return()=>{if(prog===cb)prog=null}}};
+    libraryDownload:async song=>{let last=0;try{const files=await lib.download(song,(got,total)=>{const now=Date.now();if(now-last>120){last=now;prog.forEach(cb=>cb({id:song.id,got,total}))}});return{ok:true,files}}catch(err){return{ok:false,reason:why(err)}}},
+    onLibraryProgress:cb=>{prog.add(cb);return()=>prog.delete(cb)}};
 }
 const fmtMB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
 const LIB_WHY={link:'The library link isn’t a SharePoint folder link.',folder:'The library link doesn’t point to a folder.',http401:'The library folder isn’t shared with “Anyone with the link”.',http403:'The library folder isn’t shared with “Anyone with the link”.',http404:'The library folder wasn’t found. The link may have changed.',network:'Couldn’t reach the library. Check the internet connection.'};
@@ -3937,10 +3839,12 @@ const LIB_CACHE='cueline-lib-songs',LIB_FORMAT=3,LIB_STALE=10*60e3; // LIB_FORMA
 function saveLibCache(){try{localStorage.setItem(LIB_CACHE,JSON.stringify({v:LIB_FORMAT,link:LIBRARY.link,at:LIBX.at,songs:LIBX.songs}))}catch(_){}}
 function readLibCache(){try{const c=JSON.parse(localStorage.getItem(LIB_CACHE)||'null');
   if(c&&c.v===LIB_FORMAT&&c.link===LIBRARY.link&&Array.isArray(c.songs)){LIBX.songs=c.songs;LIBX.at=+c.at||0}}catch(_){}}
-async function loadLibList(force){
-  if(!DESK||!LIBRARY.link||LIBX.loading||(LIBX.songs&&!force))return;
+function loadLibList(force){ // asked for while it's already loading: everyone waits for that same list
+  if(!DESK||!LIBRARY.link||(LIBX.songs&&!force))return Promise.resolve();
+  return LIBX.loading||(LIBX.loading=readLibList().finally(()=>{LIBX.loading=null}))}
+async function readLibList(){
   const quiet=!!LIBX.songs,link=LIBRARY.link;
-  LIBX.loading=true;if(!quiet)$('#libState').textContent='Loading the song list…';$('#libRefresh').disabled=true;
+  if(!quiet)$('#libState').textContent='Loading the song list…';$('#libRefresh').disabled=true;
   try{const r=await DESK.libraryList(link);
     if(link!==LIBRARY.link){/* the library link changed while loading; the new list loads next time */}
     else if(r&&r.ok){LIBX.at=Date.now();
@@ -3951,7 +3855,7 @@ async function loadLibList(force){
     else $('#libState').textContent=(LIB_WHY[r&&r.reason]||'Couldn’t load the song list.')+' Use Open in browser instead.';
   }catch(e){if(quiet){if(LIBX.busy==null)$('#libState').textContent='Showing the song list saved on this computer. Press Refresh to try again.'}
     else $('#libState').textContent='Couldn’t load the song list. Use Open in browser instead.'}
-  LIBX.loading=false;$('#libRefresh').disabled=false}
+  $('#libRefresh').disabled=false}
 const libFresh=()=>loadLibList(!LIBX.songs||Date.now()-(LIBX.at||0)>LIB_STALE);
 function deskStart(){readLibCache();setTimeout(()=>loadLibList(true),LIBX.songs?3000:0);
   window.addEventListener('trax-lib',()=>{if(!LIBX.songs){readLibCache();loadLibList(true)}})}
@@ -3973,7 +3877,7 @@ $('#libRefresh').onclick=()=>loadLibList(true);
 $('#libList').addEventListener('click',async e=>{const b=e.target.closest('[data-lib]');if(!b||LIBX.busy!=null)return;
   const x=LIBX.songs[+b.dataset.lib];if(!x)return;LIBX.busy=+b.dataset.lib;renderLibList();
   const idx=LIBX.busy,btn=()=>$(`#libList [data-lib="${idx}"]`);
-  const off=DESK.onLibraryProgress(p=>{const el=btn();if(el&&p.total)el.textContent=Math.min(99,Math.floor(p.got/p.total*100))+'%'});
+  const off=DESK.onLibraryProgress(p=>{const el=btn();if(el&&p.total&&p.id===x.id)el.textContent=Math.min(99,Math.floor(p.got/p.total*100))+'%'});
   $('#libState').textContent=`Downloading “${x.title}”…`;
   try{const r=await DESK.libraryDownload({link:LIBRARY.link,kind:x.kind,ext:x.ext,id:x.id,driveId:x.driveId,title:x.title,size:x.size,infoId:x.infoId,infoDriveId:x.infoDriveId});
     if(!r||!r.ok){$('#libState').textContent=r&&r.reason==='empty'?`“${x.title}” has no audio files.`:r&&r.reason==='size'?`“${x.title}” is too large to download here.`:`Couldn’t download “${x.title}”. Try again, or use Open in browser.`;return}
@@ -4015,11 +3919,12 @@ async function startImport(files,title,info){
   if(info){$('#fBpm').value=info.bpm;$('#fKey').value=info.key;$('#fSig').value=String(info.beats);$('#fOff').value=(+info.offset||0).toFixed(2);
     try{await job.promise}catch(e){if(pendingImport===job)msg.textContent='One of the files could not be decoded. Try WAV or MP3 exports of each stem.';return}
     if(pendingImport!==job)return;msg.textContent='';det.textContent=`Using the saved song info: ${info.sections&&info.sections.length?info.sections.length+' markers, ':''}timing${info.mine||info.base?', arrangements':''} and mix. Add the song when you’re ready.`;return}
-  try{const {tracks}=await job.promise;if(pendingImport!==job)return;
-    msg.textContent='Listening for tempo, key, meter and bar 1…';
-    const r=await analyzeStems(tracks);if(pendingImport!==job)return;job.analysis=r;
+  job.listening=job.promise.then(({tracks})=>analyzeStems(tracks,m=>{if(pendingImport===job&&!job.adding)msg.textContent=m}));job.listening.catch(()=>{});
+  try{await job.promise;if(pendingImport!==job)return;
+    if(!job.adding)msg.textContent='Listening for tempo, key, meter and bar 1…';
+    const r=await job.listening;if(pendingImport!==job)return;job.analysis=r;
     $('#fBpm').value=r.bpm;$('#fKey').value=r.key;$('#fSig').value=String(r.beats);$('#fOff').value=r.offset.toFixed(2);
-    det.textContent=detectText(r)+' Change anything that’s wrong, then add the song.';msg.textContent='';
+    det.textContent=detectText(r)+' Change anything that’s wrong, then add the song.';if(!job.adding)msg.textContent='';
   }catch(err){if(pendingImport===job){msg.textContent=err&&err.message==='decode'?'':'Automatic detection didn’t work for these files. Enter the details yourself.'}}
 }
 function commonTitle(files){const n=files.map(f=>f.name.replace(/\.[^.]+$/,''));if(n.length===1)return n[0];
@@ -4033,13 +3938,13 @@ function stemNames(files){const base=files.map(f=>f.name.replace(/\.[^.]+$/,''))
   const pre=wordPrefix(base),suf=wordSuffix(base);
   return base.map(b=>{let m=b.slice(pre.length,b.length-suf.length).replace(/^[\s_\-–.(\[]+|[\s_\-–.)\]]+$/g,'').replace(/_/g,' ');
     if(!m)return b;if(m.replace(/[^A-Za-z]/g,'').length>3&&m===m.toUpperCase())m=m[0]+m.slice(1).toLowerCase();return m})}
-function detectText(r){return `Detected ${r.bpm} BPM · ${r.key.endsWith('m')?r.key.slice(0,-1)+' minor':r.key+' major'}${r.keySure?'':' (not sure)'} · ${r.beats===3?'3/4':'4/4'} · bar 1 at ${r.offset.toFixed(2)} s.`}
+function detectText(r){return `Detected ${r.bpm} BPM · ${r.key.endsWith('m')?r.key.slice(0,-1)+' minor':r.key+' major'}${r.keySure?'':' (not sure)'} · ${r.beats===3?'3/4':'4/4'} · bar 1 at ${r.offset.toFixed(2)} s.${r.guide&&CueDetect.fromGuide(r.guide,r.bpm,r.beats,r.offset,1e5).length?' Section names come from the guide track.':''}`}
 $('#fAdd').onclick=async()=>{
   const msg=$('#fMsg');
   if(!pendingImport){msg.textContent='Choose the stems first: audio files, a folder or a ZIP.';return}
   ensureAudio();msg.textContent='Adding…';const job=pendingImport;
   try{
-    if(!job.info&&S.mkNow&&job.analysis)msg.textContent='Finding the sections…';
+    if(!job.info&&!job.analysis&&job.listening){if(job.adding)return;job.adding=true;msg.textContent='Still listening to the song. It will be added when that’s done…';try{await job.listening}catch(e){}job.adding=false;if(pendingImport!==job)return;await new Promise(r=>setTimeout(r));msg.textContent='Adding…'} // pressed Add early: wait for the tempo and sections
     const song=await createSong(job,{title:$('#fTitle').value.trim()||job.title||commonTitle(job.files),key:$('#fKey').value,bpm:+$('#fBpm').value,beats:+$('#fSig').value,offset:+$('#fOff').value});
     const done=`Added “${song.title}”.`,unsavedTxt=' It could not be saved here (storage full or blocked), so it lasts until you close the app.';msg.textContent=done+(song.unsaved?unsavedTxt:'');
     if(song.saving)song.saving.then(ok=>{if(!ok&&msg.textContent===done)msg.textContent=done+unsavedTxt});
@@ -4101,6 +4006,7 @@ async function boot(){
   else{setlists=[{id:'l1',name:'My setlist',ids:Array.isArray(order)?order.filter(id=>library.has(id)):DEMOS.map((_,i)=>'demo-'+i),end:'stop',fade:6}];curSet=setlists[0]}
   for(const l of setlists){l.ids=l.ids.filter(id=>library.has(id));if(!l.trans){l.trans=Object.fromEntries(l.ids.map(id=>[id,l.end||'stop']))}delete l.end;l.fade=l.fade||6;
     if(l.team&&!l.team.base){l.team.base=setBase(l);if(!l.team.dirty)l.team.at=null}} // shared before My changes existed: fetch it again in full
+  for(const k in pendingInfo){const waits=team=>setlists.some(l=>!!l.team===team&&(l.pending||[]).some(x=>x.k===k));if(waits(true)&&!waits(false))pendingInfo[k].team=true} // saved before these were marked
   if(!ok)status('Saving is unavailable here, so changes last until you close the app.');
   listOutputs();
   let start=0;try{const r=JSON.parse(localStorage.getItem('cueline-resume')||'null');if(r&&r.set===curSet.id){const k=curSet.ids.filter(id=>library.has(id)).indexOf(r.song);if(k>=0){start=k;resumeAt={id:r.song,pos:+r.pos||0}}}}catch(e){}

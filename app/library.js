@@ -23,6 +23,8 @@ const JUNK = /^(\.|__MACOSX$)/;
 const PARTS = /^(stems?|multi ?tracks?|tracks?|audio|wavs?|mp3s?|clicks?|guides?|cues?|mix(es)?|pads?|parts?)([\s_\-()]*(\d+(\.\d+)?\s?k(hz)?|\d+\s?-?bit|wav|mp3|aiff?|stems?))*[\s)]*$/i;
 const SAFE_ID = /^[\w!.\-]{1,200}$/;
 const MAX_BYTES = 4 * 1024 ** 3;
+const PART = 3e6; // big files are fetched in several parts at once, each at least about this many bytes
+const FIELDS = 'id,name,size,folder,file,parentReference,remoteItem'; // SharePoint answers several times faster when asked for only these
 
 const isSharePoint = (link) => {
   try { const u = new URL(link); return u.protocol === 'https:' && /(^|\.)sharepoint\.com$/i.test(u.hostname); }
@@ -44,11 +46,14 @@ function limiter(n) {
 // would, so SharePoint grants guest access; resolves with the address it ended up on.
 function createLibrary({ fetch, visit }) {
   let site = null; // { link, origin, driveId, rootId, name }
-  const limit = limiter(16); // folders are read 16 at a time, so a big library lists quickly
+  const limit = limiter(16); // files being downloaded at the same time
+  const listing = limiter(32); // folders are read 32 at a time, so a big library lists quickly
 
   async function getJSON(url) {
-    return limit(async () => {
-      const r = await fetch(url, { headers: { Accept: 'application/json;odata=nometadata' } });
+    return listing(async () => {
+      const ask = () => fetch(url, { headers: { Accept: 'application/json;odata=nometadata' } });
+      let r = await ask();
+      if (r.status === 429 || r.status >= 500) { await new Promise((res) => setTimeout(res, 1500)); r = await ask(); } // too busy: once more
       if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r.json();
     });
@@ -57,7 +62,7 @@ function createLibrary({ fetch, visit }) {
 
   async function children(driveId, id) {
     const out = [];
-    let url = `${site.origin}/_api/v2.0/drives/${driveId}/items/${id}/children?$top=500`;
+    let url = `${site.origin}/_api/v2.0/drives/${driveId}/items/${id}/children?$top=500&$select=${FIELDS}`;
     for (let page = 0; url && page < 40; page++) {
       const j = await getJSON(url);
       out.push(...(j.value || []).filter((x) => x && typeof x.name === 'string' && !JUNK.test(x.name)));
@@ -152,10 +157,49 @@ function createLibrary({ fetch, visit }) {
   }
 
   async function collect(driveId, id, prefix, depth, out) {
+    const subs = [];
     for (const k of (await children(driveId, id)).map(norm)) {
       if (k.file && (AUDIO.test(k.name) || INFO.test(k.name))) out.push({ id: k.id, driveId: driveOf(k), name: k.name, path: `${prefix}/${k.name}`, size: k.size || 0 });
-      else if (k.folder && depth < MAX_DEPTH) await collect(driveOf(k), k.id, `${prefix}/${k.name}`, depth + 1, out);
+      else if (k.folder && depth < MAX_DEPTH) subs.push(collect(driveOf(k), k.id, `${prefix}/${k.name}`, depth + 1, out));
     }
+    await Promise.all(subs);
+  }
+
+  const tooLarge = () => { const e = new Error('Too large'); e.code = 'size'; return e; };
+  // Reads an answer to the end, handing each piece to take().
+  async function pump(r, take) {
+    const reader = r.body.getReader();
+    try { for (;;) { const { done, value } = await reader.read(); if (done) return; take(value); } }
+    catch (e) { reader.cancel().catch(() => {}); throw e; }
+  }
+  // One file in a single request.
+  async function whole(url, count) {
+    return limit(async () => {
+      const r = await fetch(url);
+      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      const chunks = []; let n = 0;
+      await pump(r, (v) => { chunks.push(v); n += v.length; count(v.length); });
+      const data = new Uint8Array(n);
+      let at = 0; for (const c of chunks) { data.set(c, at); at += c.length; }
+      return data;
+    });
+  }
+  // One file in several parts at once. Resolves with null when that doesn't work out (parts not supported, the file
+  // changed since it was listed, a dropped connection), so the caller can fetch it whole instead.
+  async function inParts(url, size, parts, count) {
+    const data = new Uint8Array(size), step = Math.ceil(size / parts); let got = 0, bad = false;
+    await Promise.all([...Array(parts).keys()].map((i) => limit(async () => {
+      if (bad) return;
+      const from = i * step, to = Math.min(size, from + step); let at = from;
+      try {
+        const r = await fetch(url, { headers: { Range: `bytes=${from}-${to - 1}` } });
+        if (r.status !== 206 || r.headers.get('Content-Range') !== `bytes ${from}-${to - 1}/${size}`) { if (r.body) r.body.cancel().catch(() => {}); throw new Error('parts'); }
+        await pump(r, (v) => { if (bad || at + v.length > to) throw new Error('parts'); data.set(v, at); at += v.length; got += v.length; count(v.length); });
+        if (at !== to) throw new Error('parts');
+      } catch { bad = true; }
+    })));
+    if (!bad) return data;
+    count(-got); return null;
   }
 
   // Downloads one song (song.link, when given, is the library's sharing link). Returns [{ name, path, data }] with the audio files (or the ZIP) in memory.
@@ -177,23 +221,15 @@ function createLibrary({ fetch, visit }) {
     else await collect(song.driveId, song.id, title, 0, files);
     if (!files.length) { const e = new Error('No audio in this song'); e.code = 'empty'; throw e; }
     const total = files.reduce((a, f) => a + f.size, 0);
-    if (total > MAX_BYTES) { const e = new Error('Too large'); e.code = 'size'; throw e; }
+    if (total > MAX_BYTES) throw tooLarge();
     let got = 0;
-    const out = await Promise.all(files.map((f) => limit(async () => {
-      const r = await fetch(`${site.origin}/_api/v2.0/drives/${f.driveId}/items/${f.id}/content`);
-      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-      const chunks = []; const reader = r.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read(); if (done) break;
-        chunks.push(value); got += value.length;
-        if (got > MAX_BYTES) { const e = new Error('Too large'); e.code = 'size'; throw e; }
-        onProgress && onProgress(got, total);
-      }
-      const data = new Uint8Array(chunks.reduce((a, c) => a + c.length, 0));
-      let at = 0; for (const c of chunks) { data.set(c, at); at += c.length; }
+    const count = (n) => { got += n; if (got > MAX_BYTES) throw tooLarge(); if (n > 0 && onProgress) onProgress(got, total); };
+    const most = Math.floor(8 / files.length); // a song with many stems already downloads many files at once
+    return Promise.all(files.map(async (f) => {
+      const url = `${site.origin}/_api/v2.0/drives/${f.driveId}/items/${f.id}/content`, parts = Math.min(most, Math.floor(f.size / PART));
+      const data = (parts > 1 && await inParts(url, f.size, parts, count)) || await whole(url, count);
       return { name: f.name, path: f.path, data };
-    })));
-    return out;
+    }));
   }
 
   return { list, download };

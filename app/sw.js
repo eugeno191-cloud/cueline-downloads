@@ -5,7 +5,7 @@
 const CACHE = 'cue-tracks-v2';
 const FONTS = 'cue-tracks-fonts';
 const CORE = [
-  './', 'team.js', 'practice.js', 'mp3-worker.js', 'voice.js', 'library.js', 'lyrics.js', 'favicon.svg', 'manifest.webmanifest',
+  './', 'team.js', 'practice.js', 'mp3-worker.js', 'voice.js', 'library.js', 'detect.js', 'lyrics.js', 'favicon.svg', 'manifest.webmanifest',
   'vendor/signalsmith-stretch.js', 'vendor/mp3-encoder.js', 'vendor/mp3-encoder.wasm', 'pads/warm-pad-c.mp3',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
