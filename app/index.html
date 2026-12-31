@@ -302,7 +302,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .ms{display:flex;gap:4px;width:100%}
 .ms button{flex:1;height:28px;border-radius:5px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:12px}
 .ms .m[aria-pressed="true"]{background:var(--danger);color:#fff;border-color:var(--danger)}
-.ms .s[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ms .s[aria-pressed="true"],.ms .x2[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.ms button{padding:0}
 .rt{font-size:11px;border:1px solid var(--line);background:transparent;border-radius:4px;padding:2px 6px;color:var(--muted)}
 .rt[data-r="cue"]{color:var(--cue);border-color:var(--cue)}
 .kbd{font-size:12px;color:var(--muted)}
@@ -992,7 +992,7 @@ body.lp .strip:has(.rt[data-r="cue"]) .sname{color:var(--cue)}
 body.lp .strip .fw{flex:1 1 0;min-height:0;height:auto!important;gap:6px}
 body.lp .strip .vf .val{opacity:0;transition:opacity .15s}body.lp .strip .vf:is(:hover,:active,:focus) .val{opacity:1}
 body.lp .strip .ms{flex:none;gap:5px;padding-left:11px;box-sizing:border-box}body.lp .strip .ms button{height:27px;border:0;border-radius:6px;background:var(--panel2);font-size:12.5px}
-body.lp .strip .ms .m[aria-pressed="true"]{background:var(--danger)}body.lp .strip .ms .s[aria-pressed="true"]{background:var(--accent)}
+body.lp .strip .ms .m[aria-pressed="true"]{background:var(--danger)}body.lp .strip .ms .s[aria-pressed="true"],body.lp .strip .ms .x2[aria-pressed="true"]{background:var(--accent)}
 body.lp .strip .ren,body.lp .strip .sx{display:none}
 body.lp .strip.open .sname{color:var(--accent)}
 body.lp .strip.open .sx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;position:absolute;z-index:8;top:25px;left:0;width:232px;padding:12px;border-radius:11px;background:var(--panel);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.5)}
@@ -1671,9 +1671,9 @@ const secIndex=(sc,p)=>{let k=-1;sc.forEach((x,i)=>{if(x.start<=p+1e-3)k=i});ret
 const AC=window.AudioContext||window.webkitAudioContext;
 let ctx=null,guideGain,musicBus,musicPan,musicOut,cueBus,cuePan,cueOut,clickGain,padMaster,padIn,padMo=null,merger=null;
 const S={mkNow:true,countIn:false,quant:'section',out:'stereo',iemSide:'L',iemPair:0,mainPair:2,padFollow:true,padSound:'warm',padMotion:0};
-const CUE_DEF={clickVol:.8,clickMute:false,guideVol:.9,guideMute:false},cue={...CUE_DEF}; // the open song's click and guide levels (cueSync)
+const CUE_DEF={clickVol:.8,clickMute:false,clickDouble:false,guideVol:.9,guideMute:false},cue={...CUE_DEF}; // the open song's click and guide levels (cueSync)
 function ensureAudio(){
-  if(!ctx){ctx=new AC({latencyHint:'interactive'});
+  if(!ctx){ctx=new AC({latencyHint:'balanced'}); // a few ms more buffer than 'interactive', so a busy moment can't cut into the sound
     const mv=Math.pow(+$('#master').value,2);
     musicOut=ctx.createGain();cueOut=ctx.createGain();musicOut.gain.value=cueOut.gain.value=mv;
     musicBus=ctx.createGain();const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=3;
@@ -1774,10 +1774,15 @@ const cueKinds=t=>t?(CUE_RX.click.test(t.name)?1:0)+(CUE_RX.guide.test(t.name)?2
 const cueStems=(s,k)=>s&&s.tracks.length>1?s.tracks.filter(t=>CUE_RX[k].test(t.name)):[]; // one file is the whole song, whatever it's called
 const ownOn=(s,k)=>cueStems(s,k).some(t=>!t.mute);
 const holdGuide=s=>ownOn(s,'guide');
-const okCue=c=>{const o={};if(c&&typeof c==='object')for(const k of ['click','guide']){const v=c[k+'Vol'];if(typeof v==='number'&&v>=0&&v<=1)o[k+'Vol']=v;if(typeof c[k+'Mute']==='boolean')o[k+'Mute']=c[k+'Mute']}return Object.keys(o).length?o:null};
+const okCue=c=>{const o={};if(c&&typeof c==='object')for(const k of ['click','guide']){const v=c[k+'Vol'];if(typeof v==='number'&&v>=0&&v<=1)o[k+'Vol']=v;if(typeof c[k+'Mute']==='boolean')o[k+'Mute']=c[k+'Mute']}if(c&&c.clickDouble===true)o.clickDouble=true;return Object.keys(o).length?o:null};
 function cueSync(s){Object.assign(cue,CUE_DEF,s.cue);for(const k of ['click','guide']){const own=cueStems(s,k);if(!own.length)continue;cue[k+'Vol']=(own.find(t=>!t.mute)||own[0]).vol;cue[k+'Mute']=k==='guide'&&own.every(t=>t.mute)} // a muted click stem still leaves the count-in
   if(!fadeJob)applyCue()}
 function setCue(s,k,v){s.cue={...s.cue,[k]:v};cueSync(s);persist(s)}
+/* Double time: an extra, softer click halfway between the beats, saved with the song. The tempo and the beats stay as they are.
+   A song's own click stem keeps playing the beats and the app only fills in between, so it stays quiet when that stem can't be heard. */
+const X2_TITLE='Double-time click: adds a softer click between the beats of this song';
+const x2Btn=()=>`<button class="x2" type="button" aria-pressed="${cue.clickDouble}" aria-label="Double-time click" title="${X2_TITLE}">2×</button>`;
+const clickHeard=s=>{const own=cueStems(s,'click'),solo=s.tracks.some(t=>t.solo);return !own.length||own.some(t=>solo?t.solo:!t.mute)};
 const guideOn=s=>!!s&&(cueStems(s,'guide').length?ownOn(s,'guide'):!(s.cue&&s.cue.guideMute));
 function toggleGuide(){const s=songs[cur];if(!s)return;const on=guideOn(s),own=cueStems(s,'guide');if(own.length){own.forEach(t=>{t.mute=on});applyMix(s);persist(s)}else setCue(s,'guideMute',on);renderStrips()}
 function duckOwn(s,t,on){for(const x of cueStems(s,'guide'))if(x.d&&x.ducked!==on){x.ducked=on;x.d.gain.cancelScheduledValues(t);x.d.gain.setTargetAtTime(on?0:1,t,.004)}}
@@ -1797,7 +1802,7 @@ function applyMix(song){
 }
 
 /* ---------- transport ---------- */
-const T={step:-1,ciEnd:null,playing:false,pausedPos:0,maps:[],active:null,pending:null,clickHorizon:0,lastP:0,loop:-1,timer:0};
+const T={step:-1,ciEnd:null,playing:false,pausedPos:0,maps:[],active:null,pending:null,clickHorizon:0,lastP:0,loop:-1,timer:0,startedAt:0};
 function posAt(t){let m=T.maps[0];for(const x of T.maps)if(x.t<=t)m=x;return m.pos+(t-m.t)}
 const curPos=()=>T.playing?posAt(ctx.currentTime):T.step<0&&T.pausedPos<=0?startPos(songs[cur]):T.pausedPos;
 const startPos=s=>{const x=s&&activeIds(s)&&steps(s)[0];return x?x.start:0}; // the top of the song: where the first part of the chosen order starts in the recording
@@ -1819,13 +1824,16 @@ const canLive=()=>!!window.SignalsmithStretch&&location.protocol!=='file:';
 const needsLive=s=>(s.semis||0)!==0||(s.tempo||1)!==1;
 const usingLive=s=>!!(s.live&&s.live.ok&&s.liveMode);
 function liveAt(s,t,orig,active=true){s.live.nodes.forEach((n,i)=>n.schedule({active,input:Math.max(0,orig),output:Math.max(0,t-SKEW),rate:s.ar,semitones:cueKinds(s.tracks[i])?0:s.as}))}
+/* A stem's samples for the engine. While something plays, the copy is made in small pieces, so the screen doesn't freeze. */
+async function copyStem(d){if(!T.playing)return d.slice();const out=new Float32Array(d.length),n=1<<19;
+  for(let i=0;i<d.length;i+=n){out.set(d.subarray(i,i+n),i);await new Promise(r=>setTimeout(r,0))}return out}
 function ensureLive(s){
   if(s.live&&s.live.prom)return s.live.prom;
   if(!canLive())return Promise.reject(new Error('engine'));
   ensureAudio();wire(s);s.live={ok:false,nodes:[]};
   s.live.prom=(async()=>{const nodes=[];
     for(const tr of s.tracks){const n=await SignalsmithStretch(ctx);n.connect(tr.g);const b=tr.orig||tr.buffer;
-      const L=b.getChannelData(0).slice(),R=(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice();
+      const L=await copyStem(b.getChannelData(0)),R=await copyStem(b.getChannelData(b.numberOfChannels>1?1:0));
       await n.addBuffers([L,R],[L.buffer,R.buffer]);nodes.push(n);await new Promise(r=>setTimeout(r,20))}
     s.live.nodes=nodes;s.live.ok=true})();
   s.live.prom.catch(()=>{s.live=null});return s.live.prom;
@@ -1855,6 +1863,13 @@ function stopTimer(){if(clockW)clockW.postMessage(0);clearInterval(T.timer)}
 (()=>{const go=()=>{try{ensureAudio();const s=songs[cur];if(s){wire(s);warmLive(s)}}catch(e){}};
   if(window.cuelineDesktop)setTimeout(go,800);
   else{const once=()=>{removeEventListener('pointerdown',once,true);removeEventListener('keydown',once,true);go()};addEventListener('pointerdown',once,true);addEventListener('keydown',once,true)}})();
+const START_LEAD=.08; // seconds between pressing Play and the first sound: time to line up every stem of a big song
+/* A song that sat unused for a while can be moved out of fast memory by the computer. Reading the first seconds of each
+   stem here brings them back before the sound needs them. */
+function touchStems(song,pos){let x=0;for(const t of song.tracks){const b=t.buffer;if(!b)continue;
+  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),e=Math.min(d.length,Math.floor((pos+8)*b.sampleRate));for(let i=Math.max(0,Math.floor(pos*b.sampleRate));i<e;i+=1024)x+=d[i]}}return x}
+/* Loading other songs waits until the open one has played for a few seconds. */
+async function afterStart(){for(;;){const left=T.playing?6000-(performance.now()-T.startedAt):0;if(left<=0)return;await new Promise(r=>setTimeout(r,Math.min(left+20,250)))}}
 let wantPlay=null; // Play pressed while the song was still loading: it starts the moment it's ready
 function play(){
   const song=songs[cur];if(!song)return;
@@ -1863,11 +1878,11 @@ function play(){
   if(needsLive(song)&&!(song.live&&song.live.ok)){ // the key/tempo engine for this song isn't loaded yet
     if(!canLive()){status(stretchErr());return}
     status('Starting the key and tempo engine…');ensureLive(song).then(()=>{if(songs[cur]===song&&!T.playing){status('');play()}}).catch(e=>status(stretchErr(e)));return}
-  song.liveMode=needsLive(song)&&usingLiveReady(song);
-  const ci=S.countIn&&!song.listening?barDur(song):0,t0=ctx.currentTime+(song.liveMode?LIVE_LEAD:.04);let off=curPos();if(off>=pdur(song)-.05){T.step=-1;off=startPos(song)}
+  song.liveMode=needsLive(song)&&usingLiveReady(song);T.startedAt=performance.now();
+  touchStems(song,curPos());
+  const ci=S.countIn&&!song.listening?barDur(song):0,t0=ctx.currentTime+(song.liveMode?LIVE_LEAD:START_LEAD);let off=curPos();if(off>=pdur(song)-.05){T.step=-1;off=startPos(song)}
   T.step=stepAt(steps(song),off,T.step);midiStart(t0);T.maps=[{t:t0+ci,pos:off}];T.clickHorizon=t0;T.active=startVoice(t0+ci,off);T.pending=null;T.lastP=off-ci-.01;T.ciEnd=ci?off:null;T.playing=true;unstick();
   startTimer();tick();ui();klTransport();
-  if(canLive()&&!song.live)setTimeout(()=>{if(songs[cur]===song&&song.ready&&!song.live)ensureLive(song).catch(()=>{})},1500);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{})}catch(e){}
 }
 function pause(){
@@ -1908,7 +1923,7 @@ function jumpTo(k){
   else if(S.quant==='section'){const c=st[T.step];if(c)t=now+Math.max(.03,c.end-p)}
   scheduleJump(t,s.start,k);if(t-now<2*barDur(song)-.05)voiceName(s.name,now+.03,cueStems(song,'guide').length&&(!ownOn(song,'guide')||Math.abs(posAt(t-.001)-s.start)<.02));renderSections();
 }
-function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.9:.55,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(clickGain);o.start(t);o.stop(t+.06)}
+function click(t,acc,half){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(half?.32:acc?.9:.55,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(clickGain);o.start(t);o.stop(t+.06)}
 function scheduleClicks(now){
   const song=songs[cur],bd=bdur(song),o=off0(song),B=song.beats,end=now+.25,from=Math.max(T.clickHorizon,now);
   if(end<=from)return;
@@ -1918,6 +1933,8 @@ function scheduleClicks(now){
       duckOwn(song,Math.max(now,tt-.01),hold);
       if(!cueStems(song,'click').length||(mv&&mv.ci)||(hold&&cueStems(song,'click').some(t=>cueKinds(t)===3&&!t.mute)))click(tt,mod(k,B)===0); // a single click-and-guide stem is held back whole, so the built-in click fills in
       guideBeat(tt,bp,mv)}
+    if(cue.clickDouble)for(let k=Math.ceil((pa-o)/bd-.5-1e-6);o+(k+.5)*bd<pb-1e-9;k++){const bp=o+(k+.5)*bd;if(bp>pdur(song)-1.5)break;
+      if(clickHeard(song)||(j===0&&T.ciEnd!==null&&bp<T.ciEnd))click(m.t+(bp-m.pos),false,true)}
     if(MIDI.clockOut){const q=bd/24;for(let k=Math.ceil((pa-o)/q-1e-6);o+k*q<pb-1e-9;k++)MIDI.clockOut(m.t+(o+k*q-m.pos))}}
   T.clickHorizon=end;
 }
@@ -2208,10 +2225,13 @@ $('#padVol').addEventListener('input',e=>{if(padMaster)padMaster.gain.setTargetA
 const KEEP_RX=/could ?n.t|cannot|can.t|didn.t|wasn.t|isn.t|not available|unavailable|too late|nothing is playing|first|needs|no audio|no clear|error|blocked|only setlist|tempo can go|starting|preparing|loading|rendering|reading|listening|crossfading|fading out|going straight|signed in as|team|shared library/i;
 function status(t){$('#status').textContent=t&&KEEP_RX.test(t)?t:''}
 let decoder=null;
-async function decodeStored(song){
+async function decodeStored(song,gentle){
   if(song.saving)await song.saving; // a just-added song whose stems are still being written
   const dc=ctx||(decoder=decoder||new OfflineAudioContext(2,1,48000));
-  return Promise.all([...Array(song.stemCount).keys()].map(async k=>{const ab=await DB.get('stems',`${song.id}:${k}`);if(!ab)throw new Error('missing stem');return dc.decodeAudioData(ab)})); // all stems at once
+  const one=async k=>{const ab=await DB.get('stems',`${song.id}:${k}`);if(!ab)throw new Error('missing stem');return dc.decodeAudioData(ab)},ks=[...Array(song.stemCount).keys()];
+  const out=[];
+  while(gentle&&ks.length&&T.playing&&songs[cur]!==song){await afterStart();out.push(await one(ks.shift()))} // another song is playing: one stem at a time
+  return out.concat(await Promise.all(ks.map(one))); // all stems at once
 }
 function freeSong(s){if(s.prep||s.fading)return;dropLive(s);s.ready=false;s.peaks=null;s.job=(s.job||0)+1;s.ar=1;s.as=0;s.tracks.forEach(t=>{t.buffer=null;t.orig=null;try{t.an&&t.an.disconnect()}catch(e){}t.g=t.p=t.an=null})}
 async function loadSong(i){
@@ -2254,7 +2274,7 @@ let preloadRun=0;
 async function preloadSetlist(from){const run=++preloadRun,i0=songs.indexOf(from),order=[...songs.slice(i0+1),...songs.slice(0,Math.max(0,i0)).reverse()];
   for(const x of order){if(run!==preloadRun)return;if(x.ready||x.prep)continue;if(x.def&&x!==order[0])continue; // demos are rendered, which is heavy: only the next one
     const total=[...library.values()].filter(y=>y.ready).reduce((a,y)=>a+songBytes(y),0);if(total+estBytes(x)>MEM_BUDGET)return;
-    await new Promise(r=>setTimeout(r,x===order[0]?50:700));if(run!==preloadRun)return;
+    await new Promise(r=>setTimeout(r,x===order[0]?50:700));await afterStart();if(run!==preloadRun)return;
     try{await prepare(x,true);x.used=x.used||1;if(x===order[0]&&run===preloadRun)warmLive(x)}catch(e){}}}
 /* Decode (or render) a song's stems and apply its key/tempo. Used for the song you open and, quietly,
    for the next song in the setlist so it starts the moment you switch to it. */
@@ -2262,7 +2282,7 @@ function prepare(song,background){
   if(song.ready)return Promise.resolve();if(song.prep)return song.prep;
   const say=t=>{if(songs[cur]===song)status(t)};
   song.prep=(async()=>{
-    const bufs=song.def?await renderDemo(song.def):await decodeStored(song);
+    const bufs=song.def?await renderDemo(song.def):await decodeStored(song,background);
     if(!song.tracks.length)song.tracks=STEMS.map(([name,color,vol])=>({name,color,vol,pan:0,mute:false,solo:false,route:'music'}));
     song.tracks.forEach((t,k)=>{t.orig=bufs[k];t.buffer=bufs[k]});song.ar=1;song.as=0;if(song.peaksSaved&&song.peaksSaved.length)song.peaks=song.peaksSaved;else{computePeaks(song);song.peaksSaved=song.peaks;persist(song)}
     if(needsLive(song)&&canLive()){song.ar=song.tempo||1;song.as=song.semis||0}
@@ -2755,14 +2775,14 @@ $('#aeCancel').onclick=e=>{if(!aeChanged()||aeArm(e.currentTarget,'Discard?'))$(
 $('#aeDelMine').onclick=e=>{if(aeArm(e.currentTarget,'Delete it?'))delMine()};
 $('#arrFull').onclick=openArr;
 function renderStrips(){
-  const song=songs[cur];cueSync(song);
+  const song=songs[cur];cueSync(song);const clicks=new Set(cueStems(song,'click'));
   const strip=(t,i)=>`<div class="strip" data-i="${i}" style="--c:${t.color}"><div class="sname" title="${esc(t.name)}"><span class="snt">${esc(t.name)}</span><button class="ren" type="button" title="Rename this stem" aria-label="Rename ${esc(t.name)}"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.42l-2.33-2.33a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
     <div class="fw"><div class="meter"><i></i></div>${vfader(t.vol,t.name)}</div>
-    <div class="ms"><button class="m" aria-pressed="${t.mute}">M</button><button class="s" aria-pressed="${t.solo}">S</button></div>
+    <div class="ms"><button class="m" aria-pressed="${t.mute}">M</button><button class="s" aria-pressed="${t.solo}">S</button>${clicks.has(t)?x2Btn():''}</div>
     <div class="sx"><input type="range" class="pan" id="pn${i}" min="-1" max="1" step="0.05" value="${t.pan}" aria-label="${esc(t.name)} pan" title="Pan"><button class="rt" data-r="${t.route}" title="Where this stem goes: Main (front of house) or IEM (in-ear monitors)">${t.route==='cue'?'IEM':'MAIN'}</button></div></div>`;
   const cueStrip=(id,name)=>cueStems(song,id).length?'':`<div class="strip cuestrip" data-cue="${id}" style="--c:var(--cue)"><div class="sname" title="${name}, made by the app from this song’s ${id==='click'?'tempo':'sections'}"><span class="snt">${name}</span></div>
     <div class="fw"><div class="meter" style="visibility:hidden"><i></i></div>${vfader(cue[id+'Vol'],name)}</div>
-    <div class="ms"><button class="m" aria-pressed="${cue[id+'Mute']}">M</button></div><div class="sx" style="justify-content:center"><span class="rt" data-r="cue" title="Click and guide always go to the in-ear monitors">IEM</span></div></div>`;
+    <div class="ms"><button class="m" aria-pressed="${cue[id+'Mute']}">M</button>${id==='click'?x2Btn():''}</div><div class="sx" style="justify-content:center"><span class="rt" data-r="cue" title="Click and guide always go to the in-ear monitors">IEM</span></div></div>`;
   $('#strips').innerHTML=song.tracks.map(strip).join('')+cueStrip('click','Click')+cueStrip('guide','Guide');
   lpStrips(song);
   markMutes();renderRouting();
@@ -2818,6 +2838,7 @@ $('#strips').addEventListener('input',e=>{
 });
 $('#strips').addEventListener('click',e=>{
   const st=e.target.closest('.strip');if(!st)return;const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('x2')){setCue(songs[cur],'clickDouble',!cue.clickDouble);$('#strips').querySelectorAll('.x2').forEach(x=>x.setAttribute('aria-pressed',cue.clickDouble));return}
   if(st.dataset.cue){if(b.classList.contains('m')){const k=st.dataset.cue+'Mute';setCue(songs[cur],k,!cue[k]);b.setAttribute('aria-pressed',cue[k]);markMutes()}return}
   const tr=songs[cur].tracks[+st.dataset.i];
   if(b.classList.contains('m')){tr.mute=!tr.mute;b.setAttribute('aria-pressed',tr.mute);}
@@ -3082,7 +3103,10 @@ function lpRowMenu(b){const i=b.dataset.more;if(lpFrom===b){lpClose();return}lpC
   lpPop.querySelector('[data-a=ed]').onclick=()=>{lpClose();const x=$(`#songs [data-ed="${i}"]`);if(x)x.click()};
   lpPop.querySelector('[data-a=rm]').onclick=e=>{const a=e.currentTarget;if(!a.classList.contains('arm')){a.classList.add('arm');a.textContent='Tap again to remove';return}lpClose();if(!locked())removeSong(+i)}}
 /* Key and tempo: the buttons show them, the panel under them changes them */
-for(const id of ['#lpBpm','#lpKey'])$(id).onclick=e=>{const b=e.currentTarget,open=document.body.classList.contains('lpkton');lpClose();if(open||canMark())return;document.body.classList.add('lpkton');b.setAttribute('aria-expanded',true);const r=b.getBoundingClientRect();lpPlace($('#ktBar'),r.right,r.bottom+7,true)};
+/* The key and tempo engine loads when you reach for the key or tempo, not while a song is starting: loading it takes work on the sound thread. */
+const warmKT=()=>{const s=songs[cur];if(s&&s.ready&&!s.live&&canLive()&&ctx)ensureLive(s).catch(()=>{})};
+$('#ktBar').addEventListener('pointerdown',warmKT,true);
+for(const id of ['#lpBpm','#lpKey'])$(id).onclick=e=>{const b=e.currentTarget,open=document.body.classList.contains('lpkton');lpClose();if(open||canMark())return;warmKT();document.body.classList.add('lpkton');b.setAttribute('aria-expanded',true);const r=b.getBoundingClientRect();lpPlace($('#ktBar'),r.right,r.bottom+7,true)};
 function lpKT(){const s=songs[cur];for(const [id,v] of [['#lpBpm','#tVal'],['#lpKey','#kVal']]){$(id).hidden=!s;$(id).firstElementChild.textContent=$(v).textContent}}
 /* What the waveform can't show on its own, and the Loop button */
 function lpParts(){const s=songs[cur],h=$('#lpHint'),t=!s||sections(s).length?'':s.listening?'Finding the tempo and sections… You can play the song now.':canMark()?'':'No parts yet. Press the pencil at the top to add them.';h.textContent=t;h.hidden=!t||!isLp();
@@ -3608,7 +3632,7 @@ const TOUR=[
   ['#lpTiles','Tiles','Shows the parts as tiles under the song as well.'],
   ['#sections','Sections','Tap a section to go there when the current one ends. Tap it again to cancel. The same part several times in a row is one box: its numbers go to each time. The loop button repeats a section.'],
   [['#padKeys','#tgPad'],'Ambient pad','Tap a key to start or stop a pad. It can follow each song’s key, and you can load your own pad files.'],
-  ['#strips','Mixer','Drag a block to set a level. M mutes, S solos. MAIN or IEM chooses where each part goes.','Drag a fader or scroll over it to set a level. M mutes, S solos. Tap a name to set the pan, choose Main or IEM, or rename it.'],
+  ['#strips','Mixer','Drag a block to set a level. M mutes, S solos. 2× on the click makes it double time. MAIN or IEM chooses where each part goes.','Drag a fader or scroll over it to set a level. M mutes, S solos. 2× on the click makes it double time. Tap a name to set the pan, choose Main or IEM, or rename it.'],
   ['#fadeBtn','Fade out','Fades the song out over the time you choose, then stops.'],
   ['.mastercol','Master volume and output','The overall volume and the audio device. Stereo or split left/right for Main and IEM is in Settings.'],
   ['#lockBtn','Sunday mode','Locks editing so nothing gets changed by accident during the service. Playing and adding songs still work.'],
