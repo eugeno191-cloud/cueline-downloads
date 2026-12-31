@@ -31,11 +31,12 @@
     reset_code_made: 'Reset code made', joined: 'Joined', invited: 'Invited', role_changed: 'Role changed', moved: 'Moved branch',
     account_disabled: 'Account turned off', account_enabled: 'Account turned on', removed: 'Removed from team',
     branch_code_reset: 'New join link made', volunteer_approved: 'Volunteer approved', volunteer_declined: 'Volunteer declined', volunteer_removed: 'Volunteer removed',
+    volunteer_off: 'Volunteer turned off', volunteer_on: 'Volunteer turned on', volunteer_branch: 'Volunteer moved', volunteer_role: 'Volunteer’s role changed',
     login_approved: 'Login approved', login_declined: 'Login declined',
   };
 
   const T = { cfg: null, sess: load(K.sess), me: load(K.me), online: true, view: 'signin', busy: false, tab: 'account', branch: '', data: {}, follow: load(K.follow), stamp: null,
-    ask: load(K.ask), askAt: Date.now(), login: null, waiting: 0 }; // ask: this device's request to join, {key, branch_id, branch, name}. login: a login's request
+    ask: load(K.ask), askAt: Date.now(), login: null, waiting: 0, offer: null }; // ask: this device's request to join, {key, branch_id, branch, name}. login: a login's request. offer: a role this volunteer may make a login for
 
   /* ---------- Server settings ---------- */
   // The AMC team server (Supabase project "Cue Tracks", free plan). The key is the public one; the database rules
@@ -140,7 +141,7 @@
   /* ---------- UI: styles, sign-in and team dialogs (opened from the account button at the top) ---------- */
   const css = document.createElement('style');
   css.textContent = `
-  #tmGate .vd-list,#tmDlg .vd-list{padding:14px 18px;display:grid;gap:10px}
+  #tmGate .vd-list{padding:14px 18px;display:grid;gap:10px}
   #tmGate form{display:grid;gap:10px;margin:0}
   #tmGate .tmlinks{display:flex;flex-wrap:wrap;gap:6px 14px}
   .tmerr{color:var(--danger,#f87171);font-size:13px;min-height:0;margin:0}
@@ -148,13 +149,28 @@
   .tmok{color:#4ade80;font-size:13px;margin:0}
   .tmok:empty{display:none}
   .tmcode{font-family:var(--f-mono,monospace);font-size:20px;letter-spacing:.08em;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;user-select:all;display:inline-block}
-  .tmtabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tmtabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 14%,var(--panel2));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--fg)}
+  /* The Team window uses the Settings window's layout (index.html). */
+  #tmTabs{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+  #tmTabs b em{font-style:normal;display:inline-block;min-width:19px;padding:0 5px;margin-left:6px;box-sizing:border-box;border-radius:10px;background:var(--danger,#f87171);color:#fff;font:700 11.5px/19px var(--f-body);text-align:center}
+  #tmDlg .vd-head .note{display:block;margin-top:2px}
+  #tmDlg .setbar>b{flex:none}#tmFoot{flex:1;min-width:0;text-align:right}
+  #tmBody#tmBody .sbody>.tmtable{padding:0}#tmBody .sbody tr:last-child,#tmBody .sbody tr:last-child td{border-bottom:0}
+  #tmBody .tmfilters{padding:0 2px 14px}#tmBody>.note{padding:0 2px}
+  #tmBody .tmline{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:14.5px}
+  #tmBody .tmline>:first-child{flex:1 0 auto}#tmBody .tmline>:is(input,select){flex:0 1 300px;min-width:0;width:auto}#tmBody .tmline>.btn{min-width:76px}
+  body.ph #tmBody .tmline>label{flex:1 0 100%}body.ph #tmBody .tmline>:is(input,select){flex:1 1 0}body.ph #tmBody .tmline:has(>input,>select){gap:8px}
+  #tmBody details>summary{cursor:pointer;padding:0}
   .tmtable{width:100%;border-collapse:collapse;font-size:13px}
-  .tmtable th{text-align:left;color:var(--muted);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  .tmtable th{text-align:left;color:var(--muted);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
   .tmtable td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
   .tmtable td small{display:block;color:var(--muted)}
-  .tmtable tr.dis td{opacity:.55}
+  .tmtable tr.dis td:not(.tmact){opacity:.55}
+  /* People: the name with role and branch beside it, then the details and buttons on a second line */
+  body:not(.ph) .tmppl :is(tbody,tr){display:flex;flex-wrap:wrap}body:not(.ph) .tmppl{display:block}body:not(.ph) .tmppl tbody{display:block}
+  body:not(.ph) .tmppl tr{gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.tmppl tr:last-child{border-bottom:0!important}
+  body:not(.ph) .tmppl td{padding:0;border:0}body:not(.ph) .tmppl td:first-child{flex:1 1 190px;min-width:0;overflow-wrap:anywhere;font-size:14.5px}
+  body:not(.ph) .tmppl td[data-l]{color:var(--fg)}body:not(.ph) .tmppl td[data-l]::before{content:attr(data-l) ' ';color:var(--muted)}body:not(.ph) .tmppl td[data-l] small{display:inline;font-size:inherit}
+  body:not(.ph) .tmppl td.tmact{margin-left:auto}.tmbrk{flex:0 0 100%;height:0}body.ph .tmbrk{display:none}
   .tmtable select{max-width:150px}
   /* phones: each table row becomes a card, with the column name in front of the details that need one */
   body.ph :is(#tmBody,.tmfilters,.tmgrid)>*{min-width:0}
@@ -174,14 +190,14 @@
   body.ph .tmact{gap:8px}body.ph .tmact .btn{padding:6px 12px;font-size:14px}
   .tmact{display:flex;gap:4px;flex-wrap:wrap}
   .tmact .btn{padding:3px 8px;font-size:12px}
+  body:not(.ph) .tmtable td{vertical-align:middle}body:not(.ph) td.tmact{display:table-cell}body:not(.ph) td.tmact>*{margin:2px 4px 2px 0}
   .tmwarn{color:#fbbf24}
+  :root[data-theme="light"] .tmok{color:#047857}:root[data-theme="light"] .tmwarn{color:#92400e}
   .tmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
   .tmgrid label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
   .tmgrid input,.tmgrid select,#tmGate input{width:100%;box-sizing:border-box}
-  .tmregion{margin:10px 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .tmrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .tmfilters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  dialog#tmDlg{width:min(980px,calc(100vw - 32px))}
   :is(#tmGate,#tmDlg,#tmSet) :is(input[type=email],input[type=password],input[type=url]){background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-width:0;width:100%;box-sizing:border-box;font:inherit}
   `;
   document.head.appendChild(css);
@@ -255,9 +271,9 @@
     },
   });
   V.mychurch = () => ({ // the button at the top, for someone who joined without a login
-    title: T.follow.branch,
-    sub: 'This device gets your church’s setlists. They’re under Shared in the Setlist panel.',
-    html: `<button class="btn primary" id="tmSee">See the setlists</button><button class="btn" data-v="church">Change church</button><button class="btn" data-v="signin">Sign in as a worship leader or pastor</button><button class="btn danger" id="tmLeave">Leave ${esc(T.follow.branch)}</button><p class="tmerr" id="tmErr"></p>`,
+    title: T.follow.name || T.follow.branch,
+    sub: `This device gets the <b>${esc(T.follow.branch)}</b> setlists. They’re under Shared in the Setlist panel.`,
+    html: `${T.offer ? `<button class="btn primary" data-v="takerole">Make my ${esc(ROLE[T.offer].toLowerCase())} login</button>` : ''}<button class="btn ${T.offer ? '' : 'primary'}" id="tmSee">See the setlists</button><button class="btn" data-v="church">Change church</button><button class="btn" data-v="signin">Sign in as a worship leader or pastor</button><button class="btn danger" id="tmLeave">Leave ${esc(T.follow.branch)}</button><p class="tmerr" id="tmErr"></p>`,
   });
   V.askwait = () => ({
     title: 'Waiting for your leader',
@@ -282,6 +298,19 @@
       keep(r); await askLogin(c.id, name, role);
     },
   });
+  V.takerole = () => ({ // a volunteer whose leader gave them a role: only the login itself is missing
+    title: `You’re now a ${ROLE[T.offer].toLowerCase()}`,
+    sub: `Make a login to use it at <b>${esc(T.follow.branch)}</b>. It’s approved already.`,
+    html: `<form id="tmF"><label class="range" style="margin:0">Email<input type="email" id="tmEmail" autocomplete="username" required></label>
+      <label class="range" style="margin:0">Choose a password<input type="password" id="tmPw" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+      <p class="tmerr" id="tmErr"></p><button class="btn primary" id="tmGo">Make my login</button></form>
+      <div class="tmlinks"><button class="linkbtn" data-v="signin">I already have a login</button></div>`,
+    submit: async () => {
+      const email = $('#tmEmail').value.trim(), r = await call('/auth/v1/signup', { body: { email, password: $('#tmPw').value }, auth: false });
+      if (!r || !r.access_token) { show('signin'); $('#tmEmail').value = email; $('#tmErr').textContent = 'Check your email and confirm it, then sign in here to finish.'; return; }
+      keep(r); await noTeam();
+    },
+  });
   V.asklogin = () => ({
     title: 'Which church are you with?',
     sub: `${T.extra.declined ? 'Your last request wasn’t approved. Check with your pastor before you ask again. ' : ''}You’re signed in as ${esc(T.sess && T.sess.email || '')}, but not on a church team yet.`,
@@ -301,6 +330,10 @@
   }
   // Signed in, but on no team yet: waiting for approval, or still to ask. quiet: at start-up, don't bring the window up again for someone who's waiting.
   async function noTeam(quiet) {
+    if (T.offer && following() && T.follow.key) { // their leader already gave them a role: no request needed
+      let got = false; try { got = await rpc('tracks_take_role', { p_key: T.follow.key }); } catch (e) { if (e.code === 'network') throw e; }
+      if (got) { await whoami(); T.offer = null; setFollow(null); await afterSignIn('sign_in'); joinCount(); return; }
+    }
     let q = null; try { q = await rpc('tracks_my_login_request'); } catch (e) { if (e.code === 'network') return; show('joincode'); return; } // a team server without join requests: invite codes only
     T.login = q && q.status === 'waiting' ? q : null; T.askAt = Date.now(); settingsStatus();
     if (T.login) { if (!quiet) show('loginwait'); }
@@ -491,9 +524,10 @@
 
   /* ---------- Team dialog: account, people, activity, branches, backup ---------- */
   const dlg = el(`<dialog class="vd" id="tmDlg" aria-labelledby="tmDlgT"><div class="vd-in">
-    <div class="vd-head"><h3 id="tmDlgT">Team</h3><div class="tmtabs" id="tmTabs" role="tablist"></div></div>
+    <div class="vd-head"><h3 id="tmDlgT">Team</h3><span class="note" id="tmDlgB"></span></div>
+    <div class="setbar"><b id="tmPane"></b><span class="note" id="tmFoot" role="status"></span><button class="btn" id="tmClose">Close</button></div>
+    <nav class="setnav" id="tmTabs" aria-label="Team sections"></nav>
     <div class="vd-list" id="tmBody"></div>
-    <div class="vd-foot"><span class="note" id="tmFoot"></span><button class="btn" id="tmClose">Close</button></div>
   </div></dialog>`);
   document.body.appendChild(dlg);
   $('#tmClose', dlg).onclick = () => { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } };
@@ -501,24 +535,30 @@
   const isSuper = () => T.me && T.me.role === 'super_admin';
   const canShare = () => T.me && T.me.role !== 'member';
   const isAdmin = () => T.me && (T.me.role === 'super_admin' || T.me.role === 'pastor');
+  // [tab, name, what's in it, icon]
   function tabs() {
-    const t = [['account', 'My account']];
-    if (canShare()) t.push(['join', T.waiting ? `Requests (${T.waiting})` : 'Requests']);
-    if (isAdmin()) t.push(['people', isSuper() ? 'People' : 'My team'], ['activity', 'Sign-in activity']);
-    if (isSuper()) t.push(['branches', 'Branches'], ['backup', 'Backup']);
+    const t = [['account', 'My account', 'Name, password, sign out', '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.5-6 8-6s8 2.5 8 6"/>']];
+    if (canShare()) t.push(['join', 'Requests', 'People who want to join', '<circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M19 8v6M16 11h6"/>']);
+    if (isAdmin()) t.push(['people', isSuper() ? 'People' : 'My team', 'Roles, resets, turn off', '<circle cx="8.5" cy="8.5" r="3.5"/><path d="M2 19c0-3 2.8-5 6.5-5s6.5 2 6.5 5M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 14.5c2.4.7 4 2.3 4 4.5"/>'], ['activity', 'Sign-in activity', 'Who signed in, and when', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>']);
+    if (isSuper()) t.push(['branches', 'Branches', 'Add, rename or remove', '<path d="M12 2v5M9.5 4.5h5M5 21V12l7-5 7 5v9zM10 21v-5h4v5"/>'], ['backup', 'Backup', 'Weekly copy to SharePoint', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16"/>']);
     return t;
   }
+  // One titled block, as in Settings.
+  const sec = (title, note, inner) => `<section class="sgrp"><h4 class="sethead">${title}${note ? `<span class="note">${note}</span>` : ''}</h4><div class="sbody">${inner}</div></section>`;
   function openTeam(tab) {
     if (tab) T.tab = tab;
     if (!tabs().some((x) => x[0] === T.tab)) T.tab = 'account';
-    $('#tmDlgT').textContent = isSuper() ? 'Team · all branches' : `Team · ${T.me.branch || ''}`;
+    $('#tmDlgB').textContent = isSuper() ? 'All branches' : T.me.branch || '';
     renderTabs(); showTab();
     try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
     whoami().then(() => { applyRole(); }).catch(() => {});
   }
   function renderTabs() {
-    $('#tmTabs').innerHTML = tabs().map(([k, l]) => `<button class="chip" role="tab" data-t="${k}" aria-selected="${k === T.tab}">${l}</button>`).join('');
-    $('#tmTabs').querySelectorAll('button').forEach((b) => b.onclick = () => { T.tab = b.dataset.t; renderTabs(); showTab(); });
+const t = tabs(), nav = $('#tmTabs'); $('#tmPane').textContent = t.find((x) => x[0] === T.tab)[1];
+    nav.style.setProperty('--n', t.length > 4 ? 3 : t.length); const had = nav.contains(document.activeElement);
+    nav.innerHTML = t.map(([k, l, d, i]) => `<button type="button" data-t="${k}" ${k === T.tab ? 'aria-current="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span><b>${l}${k === 'join' && T.waiting ? `<em>${T.waiting}</em>` : ''}</b><small>${d}</small></span></button>`).join('');
+    if (had) nav.querySelector('[aria-current]').focus({ preventScroll: true });
+    nav.querySelectorAll('button').forEach((b) => b.onclick = () => { T.tab = b.dataset.t; renderTabs(); showTab(); });
   }
   const when = (iso) => {
     if (!iso) return 'never';
@@ -535,13 +575,13 @@
     try { foot('Working…'); await fn(); if (okMsg) foot(okMsg, true); else if ($('#tmFoot').textContent === 'Working…') foot(''); }
     catch (e) { foot(say(e)); }
   }
-  function body(html) { const b = $('#tmBody'); b.innerHTML = html; return b; }
+  function body(html) { const b = $('#tmBody'), top = T.shown === T.tab ? b.scrollTop : 0; T.shown = T.tab; b.innerHTML = html; b.scrollTop = top; return b; }
 
   async function showTab() {
     foot('');
     const t = T.tab;
     if (t === 'account') return tabAccount();
-    body('<p class="note">Loading…</p>');
+    if (T.shown !== t || !dlg.open) body('<p class="note">Loading…</p>');
     try {
       if (t === 'join') return await tabJoin();
       if (t === 'people') return await tabPeople();
@@ -553,26 +593,17 @@
 
   function tabAccount() {
     const m = T.me;
-    const b = body(`<div class="tmgrid">
-        <div><small class="note">Name</small><div><b>${esc(m.full_name || '–')}</b></div></div>
-        <div><small class="note">Email</small><div>${esc(m.email)}</div></div>
-        <div><small class="note">Role</small><div>${esc(ROLE[m.role])}</div></div>
-        <div><small class="note">Branch</small><div>${esc(m.branch || 'All branches')}</div></div>
-      </div>
-      <p class="note">${m.role === 'member' ? 'You get your branch’s shared setlists. Changes you make to them stay on this device. Your own setlists are backed up to this account and show on your other devices.' : m.role === 'leader' ? 'Worship leaders share setlists with the branch and edit them.' : m.role === 'pastor' ? 'As pastor you approve worship leaders and team members, and can reset their passwords.' : 'As super admin you see every branch, everyone’s sign-in activity, and can reset or turn off any account.'}</p>
-      ${m.role === 'super_admin' ? `<h4 class="sub">Your church’s setlists</h4>
-      <p class="note" style="margin:0">Team setlists in the Setlist panel come from this branch only. Other branches’ setlists never show there.</p>
-      <div class="tmrow"><select id="tmHome" style="flex:1;min-width:180px"><option value="">Loading…</option></select></div>` : ''}
-      ${m.role !== 'member' ? `<h4 class="sub">Getting your team in</h4>
-      <p class="note" style="margin:0">People open Cue Trax, pick your church and type their name. You approve them under <b>Requests</b>. They need no login and can’t change what you shared.</p>
-      <p class="note" style="margin:0">In a hurry? Anyone who opens the <b>join link</b> is in straight away, so only send it to your own team.</p>
-      <div class="tmrow" id="tmCodeRow"><span class="note">Loading…</span></div>` : ''}
-      <h4 class="sub">Your name</h4>
-      <div class="tmrow"><input type="text" id="tmMyName" value="${esc(m.full_name || '')}" style="flex:1;min-width:180px"><button class="btn" id="tmSaveName">Save</button></div>
-      <h4 class="sub">Change password</h4>
-      <div class="tmrow"><input type="password" id="tmNewPw" autocomplete="new-password" placeholder="New password (8+ characters)" style="flex:1;min-width:180px"><button class="btn" id="tmSavePw">Change password</button></div>
-      <h4 class="sub">This computer</h4>
-      <div class="tmrow"><button class="btn danger" id="tmSignOut">Sign out</button></div>`);
+    const line = (l, v) => `<div class="tmline"><span>${l}</span><span class="note">${v}</span></div>`;
+    const b = body(sec('You', '', `${line('Email', esc(m.email))}${line('Role', esc(ROLE[m.role]))}${line('Branch', esc(m.branch || 'All branches'))}
+        <p class="note">${m.role === 'member' ? 'You get your branch’s shared setlists. Changes you make to them stay on this device. Your own setlists are backed up to this account and show on your other devices.' : m.role === 'leader' ? 'Worship leaders share setlists with the branch and edit them.' : m.role === 'pastor' ? 'As pastor you approve people, and can reset their passwords or turn them off.' : 'As super admin you see every branch, everyone’s sign-in activity, and can reset or turn off any account.'}</p>
+        <div class="tmline"><label for="tmMyName">Name</label><input type="text" id="tmMyName" value="${esc(m.full_name || '')}"><button class="btn" id="tmSaveName">Save</button></div>
+        <div class="tmline"><label for="tmNewPw">New password</label><input type="password" id="tmNewPw" autocomplete="new-password" placeholder="8 or more characters"><button class="btn" id="tmSavePw">Change</button></div>`)
+      + (m.role === 'super_admin' ? sec('Your church’s setlists', '', `<div class="tmline"><label for="tmHome">Church</label><select id="tmHome"><option value="">Loading…</option></select></div>
+        <p class="note">Team setlists in the Setlist panel come from this branch only. Other branches’ setlists never show there.</p>`) : '')
+      + (m.role !== 'member' ? sec('Getting your team in', '', `<p class="note">People open Cue Trax, pick your church and type their name. You approve them under <b>Requests</b>. They can’t change what you shared.</p>
+        <p class="note">In a hurry? Anyone who opens the <b>join link</b> is in straight away, so only send it to your own team.</p>
+        <div class="tmrow" id="tmCodeRow"><span class="note">Loading…</span></div>`) : '')
+      + sec('This device', '', '<div class="tmrow"><button class="btn danger" id="tmSignOut">Sign out</button></div>'));
     $('#tmSaveName', b).onclick = () => guarded(async () => {
       await call('/auth/v1/user', { method: 'PUT', body: { data: { full_name: $('#tmMyName').value.trim() } } });
       await rpc('tracks_set_my_name', { p_name: $('#tmMyName').value.trim() }); await whoami();
@@ -630,19 +661,18 @@
   // Who's waiting to join, and the volunteers' devices that are in.
   async function tabJoin() {
     const sup = isSuper(), l = await rpc('tracks_join_list', { p_branch: sup ? T.branch || null : null });
-    const wait = l.devices.filter((d) => d.status === 'waiting'), inn = l.devices.filter((d) => d.status === 'approved').sort((a, b) => a.name.localeCompare(b.name));
+    const all = isAdmin(), wait = l.devices.filter((d) => d.status === 'waiting'), inn = l.devices.filter((d) => d.status === 'approved').sort((a, b) => a.name.localeCompare(b.name));
     const brOpts = sup ? await branchOptions(T.branch, true) : '';
     if (T.tab !== 'join') return;
     const where = (x) => (sup ? `<small>${esc(x.branch)}</small>` : '');
     const btns = '<td class="tmact"><button class="btn primary" data-yes>Approve</button><button class="btn" data-no>Decline</button></td>';
     const b = body(`${sup ? `<div class="tmfilters"><label class="note">Branch <select id="tmBr">${brOpts}</select></label></div>` : ''}
-      <h4 class="sub">Waiting for you</h4>
-      ${wait.length + l.logins.length ? `<p class="note" style="margin:0">Only approve people you know.</p><table class="tmtable">
+      ${sec('Waiting for you', wait.length + l.logins.length ? 'Only approve people you know' : '', wait.length + l.logins.length ? `<table class="tmtable">
         ${l.logins.map((x) => `<tr data-login="${x.id}" data-role="${esc(x.role)}"><td><b>${esc(x.name)}</b><small>${esc(x.email)}</small>${where(x)}</td><td>Wants a login as <b>${esc(ROLE[x.role])}</b></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}
-        ${wait.map((x) => `<tr data-dev="${x.id}"><td><b>${esc(x.name)}</b>${where(x)}</td><td>Volunteer, setlists only<small>${esc(x.device || '')}</small></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}</table>` : '<p class="note" style="margin:0">Nobody is waiting.</p>'}
-      <h4 class="sub">Volunteers who are in</h4>
-      ${inn.length ? `<table class="tmtable">${inn.map((x) => `<tr data-dev="${x.id}"><td><b>${esc(x.name)}</b>${where(x)}</td><td><small>${esc(x.device || '')}</small></td><td><small>${x.last_seen ? 'last here ' + esc(when(x.last_seen)) : 'not opened yet'}</small></td><td class="tmact"><button class="btn danger" data-out>Remove</button></td></tr>`).join('')}</table>
-      <p class="note">Each phone or computer is listed on its own. People who joined with a link or code aren’t listed.</p>` : '<p class="note" style="margin:0">None yet. People who joined with a link or code aren’t listed here.</p>'}`);
+        ${wait.map((x) => `<tr data-dev="${x.id}"><td><b>${esc(x.name)}</b>${where(x)}</td><td>Volunteer, setlists only<small>${esc(x.device || '')}</small></td><td><small>asked ${esc(when(x.at))}</small></td>${btns}</tr>`).join('')}</table>` : '<p class="note">Nobody is waiting.</p>')}
+      ${all ? '<div class="tmrow" style="margin-top:14px"><button class="btn" id="tmAll">See everyone who’s in</button></div>' : sec('Volunteers who are in', '', inn.length ? `<table class="tmtable">${inn.map((x) => `<tr class="${x.off ? 'dis' : ''}" data-vol="${x.id}"><td><b>${esc(x.name)}</b>${offTag(x.off)}</td><td><small>${esc(x.device || '')}</small></td><td><small>${x.last_seen ? 'last here ' + esc(when(x.last_seen)) : 'not opened yet'}</small></td>${volBtns(x)}</tr>`).join('')}</table>
+      <p class="note">Each phone or computer is listed on its own. People who joined with a link or code aren’t listed.</p>` : '<p class="note">None yet. People who joined with a link or code aren’t listed here.</p>')}`);
+    wireVolunteers(b, tabJoin); const go = $('#tmAll', b); if (go) go.onclick = () => { T.tab = 'people'; renderTabs(); showTab(); };
     const act = (row, btn, fn, msg) => guarded(async () => {
       row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
       try { await fn(); } finally { await joinCount(); await tabJoin(); }
@@ -651,45 +681,73 @@
     b.querySelectorAll('tr[data-login],tr[data-dev]').forEach((row) => {
       const name = row.querySelector('b').textContent, dev = row.dataset.dev, log = row.dataset.login;
       const set = (ok) => () => (dev ? rpc('tracks_join_device', { p_id: dev, p_status: ok ? 'approved' : 'declined' }) : rpc('tracks_join_login', { p_user: log, p_role: row.dataset.role, p_ok: ok }));
-      const y = row.querySelector('[data-yes]'), n = row.querySelector('[data-no]'), o = row.querySelector('[data-out]');
+      const y = row.querySelector('[data-yes]'), n = row.querySelector('[data-no]');
       if (y) y.onclick = () => act(row, y, set(true), `${name} is in.`);
       if (n) n.onclick = () => act(row, n, set(false), `${name} was declined.`);
-      if (o) o.onclick = () => { if (confirmInline(o, `Remove ${name}? That device stops getting updates.`)) act(row, o, () => rpc('tracks_join_device', { p_id: dev, p_status: 'removed' }), `${name} was removed.`); };
+    });
+  }
+
+  const offTag = (off) => (off ? '<small class="tmwarn">Turned off</small>' : '');
+  const volBtns = (x) => `<td class="tmact"><button class="btn" data-off="${x.off ? 0 : 1}">${x.off ? 'Turn on' : 'Turn off'}</button><button class="btn danger" data-out>Remove</button></td>`;
+  // Volunteers have no login: their row changes what that phone or computer gets.
+  function wireVolunteers(b, reload) {
+    b.querySelectorAll('tr[data-vol]').forEach((row) => {
+      const id = row.dataset.vol, name = row.querySelector('b').textContent;
+      const set = (what, value, msg) => guarded(async () => { try { await rpc('tracks_volunteer_set', { p_id: id, p_what: what, p_value: value }); } finally { await reload(); } }, msg);
+      const off = row.querySelector('[data-off]'), out = row.querySelector('[data-out]'), role = row.querySelector('[data-vrole]'), br = row.querySelector('[data-vbranch]');
+      off.onclick = () => {
+        if (off.dataset.off === '0') set('on', null, `${name} is turned on.`);
+        else if (confirmInline(off, `Turn off ${name}? That device gets no updates until you turn it on again.`)) set('off', null, `${name} is turned off.`);
+      };
+      out.onclick = () => { if (confirmInline(out, `Remove ${name}? That device stops getting updates.`)) guarded(async () => { try { await rpc('tracks_join_device', { p_id: id, p_status: 'removed' }); } finally { await reload(); } }, `${name} was removed.`); };
+      if (role) role.onchange = () => set('role', role.value, role.value === 'volunteer' ? `${name} stays a volunteer.` : `${name} is asked in Cue Trax to make a login, and is then a ${ROLE[role.value].toLowerCase()}.`);
+      if (br) br.onchange = () => set('branch', br.value, `${name} moved to ${br.selectedOptions[0].textContent}.`);
     });
   }
 
   async function tabPeople() {
     const sup = isSuper(), br = sup ? T.branch || null : null;
-    const [people, invites] = await Promise.all([rpc('tracks_people', { p_branch: br }), rpc('tracks_pending_invites', { p_branch: br })]);
+    const [people, invites, joins] = await Promise.all([rpc('tracks_people', { p_branch: br }), rpc('tracks_pending_invites', { p_branch: br }), rpc('tracks_join_list', { p_branch: br })]);
     if (sup) await branchOptions(null, false);
     const roleOpts = (cur) => (sup ? ['pastor', 'leader', 'member'] : ['leader', 'member']).map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${ROLE[r]}</option>`).join('');
+    const brOpts = sup ? await branchOptions(T.branch, true) : '';
+    if (T.tab !== 'people') return;
+    // Logins and volunteers together, by branch: pastors first, volunteers last.
+    const vols = joins.devices.filter((d) => d.status === 'approved').map((d) => ({ ...d, vol: true, role_order: 4 }));
+    const list = [...people, ...vols].sort((x, y) => (y.role === 'super_admin') - (x.role === 'super_admin') || x.branch.localeCompare(y.branch) || x.role_order - y.role_order || x.name.localeCompare(y.name));
+    const groups = []; for (const p of list) { if (!groups.length || groups[groups.length - 1][0].branch !== p.branch) groups.push([]); groups[groups.length - 1].push(p); }
+    const count = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
+    const volRow = (p) => `<tr class="${p.off ? 'dis' : ''}" data-vol="${p.id}">
+        <td><b>${esc(p.name)}</b><small>${esc(p.device || '')}</small>${offTag(p.off)}</td>
+        <td><select data-vrole aria-label="Role"><option value="volunteer">Volunteer</option>${roleOpts(p.offer)}${!sup && p.offer === 'pastor' ? '<option value="pastor" selected disabled>Pastor</option>' : ''}</select>${p.offer ? '<small class="tmwarn">hasn’t made a login yet</small>' : ''}</td>
+        ${sup ? `<td><select data-vbranch aria-label="Branch">${branchOptionsNow(p.branch_id, false)}</select></td>` : ''}
+        <td class="tmbrk"></td><td data-l="Last here">${p.last_seen ? esc(when(p.last_seen)) : 'not yet'}</td>
+        <td><small>no login</small></td>${volBtns(p)}</tr>`;
     const b = body(`
-      ${sup ? `<div class="tmfilters"><label class="note">Branch <select id="tmBr">${await branchOptions(T.branch, true)}</select></label><span class="note">${people.length} people</span></div>` : ''}
-      <p class="note" style="margin:0">New people make their own login in Cue Trax and show up under <b>Requests</b>.</p>
+      ${sup ? `<div class="tmfilters"><label class="note">Branch <select id="tmBr">${brOpts}</select></label><span class="note">${count(list.length)}</span></div>` : ''}
+      ${groups.map((g) => sec(esc(g[0].branch), count(g.length), `<table class="tmtable tmppl">${g.map((p) => (p.vol ? volRow(p) : `<tr class="${p.disabled ? 'dis' : ''}" data-u="${p.user_id}">
+        <td><b>${esc(p.name)}</b><small>${esc(p.email)}</small>${offTag(p.disabled)}</td>
+        <td>${p.can_manage && p.role !== 'super_admin' ? `<select data-role aria-label="Role">${roleOpts(p.role)}</select>` : esc(ROLE[p.role])}</td>
+        ${sup && p.can_manage && p.role !== 'super_admin' ? `<td><select data-branch aria-label="Branch">${branchOptionsNow(p.branch_id, false)}</select></td>` : ''}
+        <td class="tmbrk"></td><td data-l="Last here">${esc(when(p.last_seen || p.last_sign_in))}${p.failed_24h ? ` <small class="tmwarn">${p.failed_24h} wrong password${p.failed_24h > 1 ? 's' : ''} today</small>` : ''}</td>
+        <td data-l="Password">${p.password_changed_at ? 'changed ' + esc(when(p.password_changed_at)) : 'set when they joined'}</td>
+        <td class="tmact">${p.can_manage ? `<button class="btn" data-reset>Reset code</button><button class="btn" data-off="${p.disabled ? 0 : 1}">${p.disabled ? 'Turn on' : 'Turn off'}</button><button class="btn danger" data-remove>Remove</button>` : ''}</td>
+      </tr>`)).join('')}</table>`)).join('') || sec('People', '', '<p class="note">Nobody here yet. New people show up under <b>Requests</b>.</p>')}
+      ${invites.length ? sec('Invited, not joined yet', '', `<table class="tmtable"><tr><th>Name</th><th>Role</th>${sup ? '<th>Branch</th>' : ''}<th>Code</th><th></th></tr>
+        ${invites.map((i) => `<tr><td>${esc(i.name || i.email)}<small>${esc(i.email)}</small></td><td>${esc(ROLE[i.role])}</td>${sup ? `<td>${esc(i.branch)}</td>` : ''}<td><span class="tmcode" style="font-size:13px;padding:2px 6px">${esc(i.code)}</span><small>until ${new Date(i.expires_at).toLocaleDateString()}</small></td>
+          <td class="tmact"><button class="btn" data-copy="${esc(i.code)}" data-email="${esc(i.email)}" data-role="${esc(i.role)}" data-branch="${esc(i.branch)}">Copy message</button><button class="btn danger" data-cancel="${i.id}">Cancel</button></td></tr>`).join('')}</table>`) : ''}
+      ${sec('Good to know', '', `<p class="note">Passwords are never shown to anyone, including you. If someone forgets theirs, press <b>Reset code</b> and give them the code; they set a new password on the sign-in screen.</p>
+      <p class="note">Volunteers have no login, so there’s no password to reset. Each of their phones or computers is listed on its own. To make one a worship leader, change their role; Cue Trax then asks them to make a login. People who joined with a link or code aren’t listed.</p>
       <details><summary class="note">Invite by email with a code instead</summary>
       <div class="tmgrid" style="margin-top:8px">
         <label>Name<input type="text" id="tmInName" placeholder="Their name"></label>
         <label>Email<input type="email" id="tmInEmail" placeholder="name@example.com"></label>
         <label>Role<select id="tmInRole">${sup ? '<option value="pastor">Pastor</option>' : ''}<option value="leader" selected>Worship leader</option><option value="member">Team member</option></select></label>
-        ${sup ? `<label>Branch<select id="tmInBr">${await branchOptions(T.branch, false)}</select></label>` : ''}
+        ${sup ? `<label>Branch<select id="tmInBr">${branchOptionsNow(T.branch, false)}</select></label>` : ''}
       </div>
-      <div class="tmrow" style="margin-top:6px"><button class="btn primary" id="tmInvite">Make invite code</button><span id="tmInvOut"></span></div></details>
-      ${invites.length ? `<h4 class="sub">Waiting to join</h4><table class="tmtable"><tr><th>Name</th><th>Role</th>${sup ? '<th>Branch</th>' : ''}<th>Code</th><th></th></tr>
-        ${invites.map((i) => `<tr><td>${esc(i.name || i.email)}<small>${esc(i.email)}</small></td><td>${esc(ROLE[i.role])}</td>${sup ? `<td>${esc(i.branch)}</td>` : ''}<td><span class="tmcode" style="font-size:13px;padding:2px 6px">${esc(i.code)}</span><small>until ${new Date(i.expires_at).toLocaleDateString()}</small></td>
-          <td class="tmact"><button class="btn" data-copy="${esc(i.code)}" data-email="${esc(i.email)}" data-role="${esc(i.role)}" data-branch="${esc(i.branch)}">Copy message</button><button class="btn danger" data-cancel="${i.id}">Cancel</button></td></tr>`).join('')}</table>` : ''}
-      <h4 class="sub">People</h4>
-      <table class="tmtable"><tr><th>Name</th><th>Role</th>${sup ? '<th>Branch</th>' : ''}<th>Last signed in</th><th>Password</th><th></th></tr>
-      ${people.map((p) => `<tr class="${p.disabled ? 'dis' : ''}" data-u="${p.user_id}">
-        <td><b>${esc(p.name)}</b><small>${esc(p.email)}</small>${p.disabled ? '<small class="tmwarn">Turned off</small>' : ''}</td>
-        <td>${p.can_manage && p.role !== 'super_admin' ? `<select data-role>${roleOpts(p.role)}</select>` : esc(ROLE[p.role])}</td>
-        ${sup ? `<td>${p.can_manage && p.role !== 'super_admin' ? `<select data-branch>${branchOptionsNow(p.branch_id, false)}</select>` : esc(p.branch)}</td>` : ''}
-        <td data-l="Last signed in">${esc(when(p.last_seen || p.last_sign_in))}${p.failed_24h ? `<small class="tmwarn">${p.failed_24h} wrong password${p.failed_24h > 1 ? 's' : ''} today</small>` : ''}</td>
-        <td data-l="Password"><small>${p.password_changed_at ? 'changed ' + esc(when(p.password_changed_at)) : 'set when they joined'}</small></td>
-        <td class="tmact">${p.can_manage ? `<button class="btn" data-reset>Reset code</button><button class="btn" data-off="${p.disabled ? 0 : 1}">${p.disabled ? 'Turn on' : 'Turn off'}</button><button class="btn danger" data-remove>Remove</button>` : ''}</td>
-      </tr>`).join('')}
-      </table>
-      <p class="note">Passwords are never shown to anyone, including you. If someone forgets theirs, press <b>Reset code</b> and give them the code; they set a new password on the sign-in screen.</p>`);
+      <div class="tmrow" style="margin-top:10px"><button class="btn primary" id="tmInvite">Make invite code</button><span id="tmInvOut"></span></div></details>`)}`);
     const reload = () => tabPeople().catch((e) => foot(say(e)));
+    wireVolunteers(b, reload);
     if (sup) $('#tmBr', b).onchange = (e) => { T.branch = e.target.value; reload(); };
     $('#tmInvite', b).onclick = () => guarded(async () => {
       const email = $('#tmInEmail').value.trim(), name = $('#tmInName').value.trim(), role = $('#tmInRole').value;
@@ -746,7 +804,7 @@
       <div class="tmfilters">${sup ? `<label class="note">Branch <select id="tmBr">${await branchOptions(T.branch, true)}</select></label>` : ''}
         <label class="note">Show <select id="tmEv"><option value="">Everything</option><option value="signin">Sign-ins only</option><option value="failed">Wrong passwords</option><option value="changes">Account changes</option></select></label>
         ${failed ? `<span class="tmwarn">${failed} wrong password${failed > 1 ? 's' : ''} in the last 24 hours</span>` : ''}</div>
-      <table class="tmtable" id="tmAct"></table>`);
+      <section class="sgrp"><div class="sbody"><table class="tmtable" id="tmAct"></table></div></section>`);
     const draw = () => {
       const f = $('#tmEv').value;
       const rows = list.filter((a) => !f || (f === 'signin' ? /^(sign_in|sign_in_code|app_open|sign_out)$/.test(a.event) : f === 'failed' ? a.event === 'sign_in_failed' : !/^(sign_in|sign_in_code|app_open|sign_out|sign_in_failed)$/.test(a.event)));
@@ -763,12 +821,11 @@
     T.data.branches = await rpc('tracks_branch_list');
     const groups = {};
     for (const br of T.data.branches) (groups[br.region || 'Other'] = groups[br.region || 'Other'] || []).push(br);
-    const b = body(`<p class="note">${T.data.branches.length} branches. Only you can add, rename or remove them. Each branch is its own team: nobody sees another branch’s setlists.</p>
-      ${Object.entries(groups).map(([reg, list]) => `<div class="tmregion">${esc(reg)}</div><table class="tmtable"><tr><th style="width:32%">Branch</th><th>Pastor</th><th>People</th><th>Last active</th><th></th></tr>
+    const b = body(`<p class="note" style="margin:0 0 16px">${T.data.branches.length} branches. Only you can add, rename or remove them. Each branch is its own team: nobody sees another branch’s setlists.</p>
+      ${Object.entries(groups).map(([reg, list]) => sec(esc(reg), `${list.length} ${list.length === 1 ? 'branch' : 'branches'}`, `<table class="tmtable"><tr><th style="width:32%">Branch</th><th>Pastor</th><th>People</th><th>Last active</th><th></th></tr>
         ${list.map((br) => `<tr data-b="${br.id}"><td><b>${esc(br.name)}</b></td><td>${br.pastors.length ? esc(br.pastors.join(', ')) : '<span class="note">No pastor yet</span>'}</td><td data-l="People:">${br.people}</td><td data-l="Last active">${esc(when(br.last_seen))}</td>
-          <td class="tmact"><button class="btn" data-see>People</button><button class="btn" data-ren>Rename</button>${br.people ? '' : '<button class="btn danger" data-del>Remove</button>'}</td></tr>`).join('')}</table>`).join('')}
-      <h4 class="sub">Add a branch</h4>
-      <div class="tmrow"><input type="text" id="tmBrName" placeholder="Branch name"><input type="text" id="tmBrReg" placeholder="Region, e.g. TX/OK" list="tmRegs"><datalist id="tmRegs">${Object.keys(groups).map((r) => `<option value="${esc(r)}">`).join('')}</datalist><button class="btn primary" id="tmBrAdd">Add branch</button></div>`);
+          <td class="tmact"><button class="btn" data-see>People</button><button class="btn" data-ren>Rename</button>${br.people ? '' : '<button class="btn danger" data-del>Remove</button>'}</td></tr>`).join('')}</table>`)).join('')}
+      ${sec('Add a branch', '', `<div class="tmrow"><input type="text" id="tmBrName" placeholder="Branch name"><input type="text" id="tmBrReg" placeholder="Region, e.g. TX/OK" list="tmRegs"><datalist id="tmRegs">${Object.keys(groups).map((r) => `<option value="${esc(r)}">`).join('')}</datalist><button class="btn primary" id="tmBrAdd">Add branch</button></div>`)}`);
     $('#tmBrAdd', b).onclick = () => guarded(async () => {
       await rpc('tracks_save_branch', { p_id: null, p_name: $('#tmBrName').value, p_region: $('#tmBrReg').value });
       T.data.branches = null; await tabBranches();
@@ -811,16 +868,14 @@
   }
   async function tabBackup() {
     const info = canBackup() ? await DESK.teamBackupInfo() : null;
-    const b = body(`<p class="note">A backup holds the branches, people and roles, setlists and the last 4 months of sign-in activity. It never holds passwords or audio.</p>
-      ${canBackup() ? `<h4 class="sub">Weekly backup to SharePoint</h4>
-        <p class="note">Pick the SharePoint library folder that OneDrive syncs to this computer (or a “Backups” folder inside it). Once a week, while you’re signed in here, Cue Trax saves a backup file there and keeps the newest 12.</p>
+    const b = body((canBackup() ? sec('Weekly backup to SharePoint', `Last: ${BK.last ? esc(stamp(BK.last)) : 'never'}`, `
         <div class="tmrow"><button class="btn" id="tmBkPick">${info && info.folder ? 'Change folder' : 'Choose folder…'}</button><span class="note">${info && info.folder ? esc(info.folder) : 'No folder chosen yet'}</span></div>
-        <label class="chk"><input type="checkbox" id="tmBkAuto" ${BK.auto ? 'checked' : ''}> Back up automatically every week</label>
-        <div class="tmrow"><button class="btn primary" id="tmBkNow" ${info && info.folder ? '' : 'disabled'}>Back up now</button><span class="note">Last backup: ${BK.last ? esc(stamp(BK.last)) : 'never'}</span></div>`
-        : `<p class="note">Weekly automatic backups run from the desktop app on your computer. Here you can download one now.</p>`}
-      <div class="tmrow"><button class="btn" id="tmBkDl">Download a backup file</button></div>
-      <h4 class="sub">Keeping the free server awake</h4>
-      <p class="note">A free Supabase project sleeps after a week with no use. Every copy of Cue Trax that’s open checks in with it, and a scheduled job in the app’s GitHub repository checks in every 2 days, so it stays awake even in quiet weeks.</p>`);
+        <p class="note">Pick the SharePoint library folder that OneDrive syncs to this computer (or a “Backups” folder inside it). Once a week, while you’re signed in here, Cue Trax saves a backup file there and keeps the newest 12.</p>
+        <label class="chk"><input type="checkbox" id="tmBkAuto" ${BK.auto ? 'checked' : ''}> <span>Back up automatically every week</span></label>
+        <div class="tmrow"><button class="btn primary" id="tmBkNow" ${info && info.folder ? '' : 'disabled'}>Back up now</button></div>`) : '')
+      + sec('Download a backup', '', `<div class="tmrow"><button class="btn" id="tmBkDl">Download a backup file</button></div>
+        <p class="note">A backup holds the branches, people and roles, setlists and the last 4 months of sign-in activity. It never holds passwords or audio.${canBackup() ? '' : ' Weekly automatic backups run from the desktop app on your computer.'}</p>`)
+      + sec('Keeping the free server awake', '', '<p class="note">A free Supabase project sleeps after a week with no use. Every copy of Cue Trax that’s open checks in with it, and a scheduled job in the app’s GitHub repository checks in every 2 days, so it stays awake even in quiet weeks.</p>'));
     $('#tmBkDl', b).onclick = () => guarded(downloadBackup, 'Backup downloaded.');
     if (canBackup()) {
       $('#tmBkPick', b).onclick = () => guarded(async () => { const r = await DESK.teamBackupChoose(); if (r && r.folder) tabBackup(); });
@@ -854,8 +909,9 @@
   // The account button at the top of the main page (one for computers and tablets, one in the phone header).
   function settingsStatus() {
     const inn = !!(T.me && T.sess), f = following() ? T.follow : null;
-    const label = inn ? (T.me.full_name || T.me.email).split(/[\s@]/)[0] : T.login || T.ask ? 'Waiting…' : f ? f.branch : 'Sign in';
-    const tip = inn ? `Signed in as ${T.me.full_name || T.me.email} · ${ROLE[T.me.role] || ''} · ${T.me.branch || 'All branches'}` : T.login ? 'Your login is waiting for approval' : T.ask ? `Waiting for a leader at ${T.ask.branch}` : f ? `This device gets the ${f.branch} setlists` : 'Sign in or choose your church';
+    const first = (n) => n.split(/[\s@]/)[0];
+    const label = inn ? first(T.me.full_name || T.me.email) : T.login || T.ask ? 'Waiting…' : f ? (f.name ? first(f.name) : f.branch) : 'Sign in';
+    const tip = inn ? `Signed in as ${T.me.full_name || T.me.email} · ${ROLE[T.me.role] || ''} · ${T.me.branch || 'All branches'}` : T.login ? 'Your login is waiting for approval' : T.ask ? `Waiting for a leader at ${T.ask.branch}` : f ? `${f.name ? f.name + ' · ' : ''}This device gets the ${f.branch} setlists` : 'Sign in or choose your church';
     document.querySelectorAll('.acct').forEach((b) => {
       b.hidden = !T.cfg; b.classList.toggle('in', label !== 'Sign in'); b.title = tip; b.setAttribute('aria-label', tip + (T.waiting ? `, ${T.waiting} waiting to join` : ''));
       b.querySelector('.al').textContent = label; const n = b.querySelector('.an'); n.hidden = !T.waiting; n.textContent = T.waiting || '';
@@ -940,7 +996,7 @@
       if (r && r.status === 'approved') {
         if (window.__traxTeam && T.follow && T.follow.branch_id !== r.branch_id && !window.__traxTeam.leave()) return; // a song from the old church is playing: next time
         if (T.follow && T.follow.key && T.follow.key !== a.key) leaveKey(T.follow.key);
-        T.ask = null; save(K.ask, null); took({ key: a.key, branch_id: r.branch_id, branch: r.branch });
+        T.ask = null; save(K.ask, null); took({ key: a.key, branch_id: r.branch_id, branch: r.branch, name: r.name || a.name || '' });
         if (open) show('joined'); else if (window.__traxTeam) window.__traxTeam.status(`You’re in: the ${r.branch} setlists are under Shared.`);
       } else { setAsk(null); if (open) { show('church', { church: a.branch_id }); $('#tmErr').textContent = `Your request to join ${a.branch} wasn’t approved. Check with your leader, then ask again.`; } else if (window.__traxTeam) window.__traxTeam.status(`Your request to join ${a.branch} wasn’t approved. Check with your leader.`); }
     } catch (e) {} finally { T.asking = false; }
@@ -950,20 +1006,33 @@
     try { const me = await whoami(); if (me) { T.login = null; await afterSignIn('sign_in'); return; }
       const q = await rpc('tracks_my_login_request'); if (q && q.status !== 'waiting') { T.login = null; if (gate.open) await noTeam(); } } catch (e) {}
   }
-  // The notice in the setlist panel for worship leaders, pastors and gene.
+  // A volunteer who was turned off: back on by itself once a leader turns them on.
+  async function checkOff() {
+    const f = T.follow; if (!f || !f.off || !f.key || T.offing) return; T.offing = true;
+    try {
+      const r = await rpc('tracks_follow_device', { p_key: f.key, p_stamp: '' }, false); if (T.follow !== f) return;
+      if (r && r.status === 'approved') setFollow({ key: f.key, branch_id: r.branch_id, branch: r.branch, name: r.name || f.name });
+      else if (!r || r.status !== 'off') setFollow({ ...f, off: false });
+    } catch (e) {} finally { T.offing = false; }
+  }
+  function setOffer(o) { o = ROLE[o] ? o : null; if (o === T.offer) return; T.offer = o; joinCount(); }
+  // The notice in the setlist panel for worship leaders, pastors and gene, or for a volunteer who can make a login now.
   async function joinCount() {
     let n = 0; if (T.sess && canShare() && !T.me.disabled) { try { n = await rpc('tracks_join_count', { p_home: setlistBranch() || null }) || 0; } catch (e) { if (e.code === 'network') return; } }
     T.waiting = n; const box = $('#slAsk'); if (!box) return;
-    box.hidden = !n; if (n) box.querySelector('span').textContent = n === 1 ? '1 person wants to join' : `${n} people want to join`;
+    const offer = !T.sess && following() && T.offer;
+    box.querySelector('b').textContent = offer ? ROLE[offer] : 'Requests'; box.querySelector('button').textContent = offer ? 'Make a login' : 'Review';
+    box.hidden = !n && !offer; if (offer) box.querySelector('span').textContent = 'You were given this role'; else if (n) box.querySelector('span').textContent = n === 1 ? '1 person wants to join' : `${n} people want to join`;
     settingsStatus(); if (dlg.open) renderTabs();
   }
   let beat = 0;
   setInterval(() => { // every 5 s for the first 10 minutes of waiting, then every minute
     if (!T.cfg || document.visibilityState !== 'visible') return; beat++;
     if (Date.now() - T.askAt < 600e3 || beat % 12 === 0) { if (T.ask) checkAsk(); if (T.login) checkLogin(); }
+    if (beat % 12 === 0) checkOff();
     if (beat % 6 === 0) joinCount();
   }, 5000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { T.askAt = Date.now(); checkAsk(); checkLogin(); joinCount(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { T.askAt = Date.now(); checkAsk(); checkLogin(); checkOff(); joinCount(); } });
   window.addEventListener('trax-team', () => joinCount());
   async function followCode(code) {
     code = String(code || '').trim();
@@ -978,7 +1047,7 @@
      taken once (K.joined); a code typed later isn't undone by it. Returns true when it has shown a window. */
   function linkCode() { const m = /^#join=([^&]+)/.exec(location.hash) || (navigator.standalone && /(?:^|; )cueline-join=([^;]+)/.exec(document.cookie)); if (!m) return ''; try { return decodeURIComponent(m[1]).trim().slice(0, 40); } catch (e) { return ''; } }
   const dropAsk = () => { if (T.ask) { leaveKey(T.ask.key); T.ask = null; save(K.ask, null); } };
-  function joined(code, r) { save(K.joined, code); clearLink(); dropAsk(); took({ [code[0] === '~' ? 'key' : 'code']: code.replace('~', ''), branch_id: r.branch_id, branch: r.branch }); show('joined'); }
+  function joined(code, r) { save(K.joined, code); clearLink(); dropAsk(); took({ [code[0] === '~' ? 'key' : 'code']: code.replace('~', ''), branch_id: r.branch_id, branch: r.branch, name: r.name || '' }); show('joined'); }
   function took(f) {
     save(K.skip, Date.now());
     try { localStorage.setItem('cueline-welcomed', '1'); } catch (e) {} // they came for the setlists, not the tour
@@ -1009,7 +1078,13 @@
   async function followList() {
     const f = T.follow, r = await (f.key ? rpc('tracks_follow_device', { p_key: f.key, p_stamp: T.stamp }, false) : rpc('tracks_follow', { p_code: f.code, p_stamp: T.stamp }, false));
     if (T.follow !== f) return null;
-    if (!r || f.key && r.status !== 'approved') { setFollow({ ...f, stale: true }); return null; }
+    if (!r || f.key && r.status !== 'approved') { setFollow({ ...f, stale: true, off: !!r && r.status === 'off' }); setOffer(null); return null; }
+    if (f.key) setOffer(r.offer);
+    if (f.key && r.branch_id !== f.branch_id) { // gene moved them to another branch
+      if (window.__traxTeam && !window.__traxTeam.leave()) return null; // a song is playing: next time
+      setFollow({ ...f, branch_id: r.branch_id, branch: r.branch }); return null;
+    }
+    if (r.name && r.name !== f.name) { f.name = r.name; save(K.follow, f); settingsStatus(); }
     if (r.branch !== f.branch) { f.branch = r.branch; save(K.follow, f); }
     T.newStamp = r.stamp;
     return r.setlists;
@@ -1021,6 +1096,7 @@
     branch: sharedBranch,
     branchName: () => (!setlistBranch() && T.follow ? T.follow.branch : null) || (T.me && T.me.branch) || (T.data.branches || []).find((b) => b.id === setlistBranch())?.name || load(K.home + '-name') || 'your church',
     canEdit: () => !!(T.me && !T.me.disabled && T.me.role !== 'member' && setlistBranch()),
+    off: () => !!(T.follow && T.follow.off && !setlistBranch()),
     stale: () => !!(T.follow && T.follow.stale && !setlistBranch()),
     seen: () => { if (!setlistBranch() && T.newStamp) T.stamp = T.newStamp; }, // the app has taken in the last list
     // have: [id, updated_at] of the setlists the app has. Returns null when that's still what the team has.
@@ -1048,6 +1124,6 @@
     remove: (id) => call(`${MY}?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: true } }),
   };
 
-  window.traxTeam = { get me() { return T.me; }, get signedIn() { return !!(T.sess && T.me); }, get online() { return T.online; }, rpc, call, open: openTeam, signIn: () => openGate(false), enterCode: () => show('branchcode'), join: () => show(T.ask ? 'askwait' : 'church'), get asking() { return T.ask ? T.ask.branch : ''; }, setlists: setlistsApi, mine: mineApi };
+  window.traxTeam = { get me() { return T.me; }, get signedIn() { return !!(T.sess && T.me); }, get online() { return T.online; }, rpc, call, open: openTeam, review: () => (T.sess || !T.offer ? openTeam('join') : show('takerole')), signIn: () => openGate(false), enterCode: () => show('branchcode'), join: () => show(T.ask ? 'askwait' : 'church'), get asking() { return T.ask ? T.ask.branch : ''; }, setlists: setlistsApi, mine: mineApi };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start(false)); else setTimeout(() => start(false), 0);
 })();

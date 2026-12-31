@@ -18,6 +18,16 @@ window.traxJoining=/^#join=/.test(location.hash); // the welcome window steps as
 </script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#071a24">
+<script>
+/* Colours follow the device's dark or light setting unless a theme was picked. Runs before the first paint so nothing flashes.
+   'cueline-look' holds the choice. The older 'cueline-theme' was saved as 'dark' even when nobody had picked it, so only its other two values count as a choice. */
+window.traxLook=(function(){var q=matchMedia('(prefers-color-scheme: light)'),all=['auto','dark','graphite','light'],pick='auto',told=function(){};
+  try{var n=localStorage.getItem('cueline-look'),o=localStorage.getItem('cueline-theme');pick=all.indexOf(n)>=0?n:(o==='graphite'||o==='light')?o:'auto'}catch(e){}
+  function show(){var t=pick==='auto'?(q.matches?'light':'dark'):pick;document.documentElement.dataset.theme=t;
+    document.querySelector('meta[name=theme-color]').content={dark:'#071a24',graphite:'#111315',light:'#f2f6fb'}[t];told()}
+  q.addEventListener('change',show);show();
+  return{get pick(){return pick},set:function(t){pick=all.indexOf(t)>=0?t:'auto';try{localStorage.setItem('cueline-look',pick)}catch(e){}show()},onShow:function(f){told=f;f()}}})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cue Trax">
@@ -28,8 +38,8 @@ window.traxJoining=/^#join=/.test(location.hash); // the welcome window steps as
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 /* Layout: stage console. Transport bar on top, setlist | stage | pads, mixer strip row along the bottom.
-   Dark first (it's used on stage), with a light theme for rehearsal rooms (☀ button, or data-theme="light"). */
-:root{ /* Ocean Glass: the default dark theme */
+   Follows the device's dark or light setting until a theme is picked with the ◐ button (traxLook, above). */
+:root{ /* Ocean Glass: the dark theme when matching the device */
   color-scheme:dark;
   --bg:#071a24; --panel:#0c2431; --panel2:#12313f; --line:#1e4253;
   --fg:#e9f7fb; --muted:#8fb3c0; --accent:#38bdf8; --accent-2:#22d3ee; --accent-ink:#02202c;
@@ -425,12 +435,12 @@ dialog.vd.wide{width:min(760px,calc(100vw - 32px))}
 .vchelp summary{cursor:pointer;font-size:14px;font-weight:600}.vchelp ul{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:13.5px}
 .welcome{margin:12px 0;padding-left:22px;display:grid;gap:12px;font-size:15px;line-height:1.5}
 .sethead{font-size:16px!important;margin:8px 0 0!important;padding-top:10px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}.sethead:first-child{border-top:0;padding-top:0;margin-top:0!important}
-/* Settings: four groups, and every section of the chosen group. Narrow windows and phones have the groups as tabs on top;
+/* Settings, and the Team window in team.js: four groups, and every section of the chosen group. Narrow windows and phones have the groups as tabs on top;
    from 680px wide they are a column on the left. Inside a section, each setting is a row with its control on the right. */
-#midiDlg{container-type:inline-size}
-body:not(.ph) #midiDlg{width:min(1080px,calc(100vw - 32px));height:min(700px,calc(100vh - 48px));height:min(700px,calc(100dvh - 48px));max-height:none;border-radius:20px;overflow:hidden}
-#midiDlg .vd-in{--side:color-mix(in srgb,var(--bg) 60%,var(--panel));height:100%;max-height:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
-#midiDlg .vd-head{border:0;padding:14px 18px 10px;background:var(--side)}
+#midiDlg,#tmDlg{container-type:inline-size}
+body:not(.ph) :is(#midiDlg,#tmDlg){width:min(1080px,calc(100vw - 32px));height:min(700px,calc(100vh - 48px));height:min(700px,calc(100dvh - 48px));max-height:none;border-radius:20px;overflow:hidden}
+:is(#midiDlg,#tmDlg) .vd-in{--side:color-mix(in srgb,var(--bg) 60%,var(--panel));height:100%;max-height:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
+:is(#midiDlg,#tmDlg) .vd-head{border:0;padding:14px 18px 10px;background:var(--side)}
 .setbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 8px;background:var(--side)}
 .setbar b{display:none;font:700 22px var(--f-display);letter-spacing:-.01em}.setbar .btn{padding:8px 16px}
 .setnav{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 10px 10px;background:var(--side)}
@@ -439,16 +449,16 @@ body:not(.ph) #midiDlg{width:min(1080px,calc(100vw - 32px));height:min(700px,cal
 .setnav button[aria-current]{background:color-mix(in srgb,var(--accent) 20%,transparent)}
 .setnav svg{flex:none;width:21px;height:21px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.setnav [aria-current] svg{stroke:var(--accent)}
 .setnav span{min-width:0}.setnav b{display:block;font:600 12px/1.2 var(--f-display)}.setnav i{display:none;font-style:normal}.setnav small{display:none;margin-top:3px;font-size:12.5px;color:var(--muted)}
-#setList{grid-column:1/-1;display:block;padding:14px 16px 24px}
+#setList,#tmBody{grid-column:1/-1;display:block;padding:14px 16px 24px}
 .sgrp+.sgrp{margin-top:22px}
 .sgrp>.sethead{margin:0!important;padding:0 2px 8px;border:0;font:600 16px var(--f-display)}
 .sgrp>.sethead .note{margin:0 0 0 auto;min-width:0;font:500 12.5px var(--f-body);letter-spacing:0;text-align:right}
 .sbody{border-radius:14px;padding:4px 16px;background:color-mix(in srgb,var(--panel2) 55%,var(--panel))}
-#setList :is(.sbody,#mdBody)>*{box-sizing:border-box;margin:0;padding:13px 0}
-#setList :is(.sbody,#mdBody)>:not([hidden])~*{border-top:1px solid var(--line)}
-#setList :is(.sbody,#mdBody)>.note{padding-right:min(140px,12%);font-size:13.5px;line-height:1.5}
-#setList :is(.sbody,#mdBody)>:not([hidden],.note)+.note{padding-top:0;border-top:0} /* a note belongs to the row above it */
-#setList .sbody>:is([hidden],:empty:not(input)){display:none}
+:is(#setList,#tmBody) :is(.sbody,#mdBody)>*{box-sizing:border-box;margin:0;padding:13px 0}
+:is(#setList,#tmBody) :is(.sbody,#mdBody)>:not([hidden])~*{border-top:1px solid var(--line)}
+:is(#setList,#tmBody) :is(.sbody,#mdBody)>.note{padding-right:min(140px,12%);font-size:13.5px;line-height:1.5}
+:is(#setList,#tmBody) :is(.sbody,#mdBody)>:not([hidden],.note)+.note{padding-top:0;border-top:0} /* a note belongs to the row above it */
+:is(#setList,#tmBody) .sbody>:is([hidden],:empty:not(input)){display:none}
 #setList #mdBody{padding:0}
 #setList :is(.sbody,#mdBody)>:is(.vcmeter,.mdmap){margin:0 0 13px;padding:0;border:0}#setList #mdMap{border:1px solid var(--line)}
 #setList .sbody>.routes{border-width:1px 0 0;border-radius:0}.routes>.note{padding:0 0 6px!important;background:none!important}.sbody .rrow{padding-inline:0}.routes>.note+.rrow{border-top:0}
@@ -456,21 +466,21 @@ body:not(.ph) #midiDlg{width:min(1080px,calc(100vw - 32px));height:min(700px,cal
 #setList .range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:14px;font-size:14.5px!important;color:var(--fg)}
 #setList .range :is(select,input){box-sizing:border-box;width:100%;min-height:38px;margin:0}
 #setList .row2{grid-template-columns:minmax(0,1fr)}#setList .row2 .range{margin:0}
-#setList .chk{flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:20px;font-size:14.5px;line-height:1.4;white-space:normal}
-#setList .chk>span{flex:1}
-#setList .chk input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:42px;height:25px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--muted) 45%,var(--panel));cursor:pointer;transition:background .15s}
-#setList .chk input::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s}
-#setList .chk input:checked{background:var(--accent)}#setList .chk input:checked::after{left:20px}
+:is(#setList,#tmBody) .chk{flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:20px;font-size:14.5px;line-height:1.4;white-space:normal}
+:is(#setList,#tmBody) .chk>span{flex:1}
+:is(#setList,#tmBody) .chk input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:42px;height:25px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--muted) 45%,var(--panel));cursor:pointer;transition:background .15s}
+:is(#setList,#tmBody) .chk input::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s}
+:is(#setList,#tmBody) .chk input:checked{background:var(--accent)}:is(#setList,#tmBody) .chk input:checked::after{left:20px}
 @container (min-width:680px){
-  #midiDlg .vd-in{grid-template-columns:clamp(216px,28%,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  #midiDlg .vd-head{padding:20px 22px 12px}
+  :is(#midiDlg,#tmDlg) .vd-in{grid-template-columns:clamp(216px,28%,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  :is(#midiDlg,#tmDlg) .vd-head{padding:20px 22px 12px}
   .setbar{padding:18px 18px 10px 30px;background:none}.setbar b{display:block}
   .setnav{grid-column:1;display:flex;flex-direction:column;gap:6px;padding:4px 12px 16px;overflow:auto}
   .setnav button{flex:none;flex-direction:row;gap:14px;padding:12px 14px;border-radius:14px;text-align:left}
   .setnav b{font-size:16px}.setnav small{display:block}.setnav i{display:inline}
-  #setList{grid-column:2;padding:6px 30px 28px!important}
+  #setList,#tmBody{grid-column:2;padding:6px 30px 28px!important}
 }
-@media (max-height:500px){@container (min-width:680px){#midiDlg .vd-head,.setbar{padding-block:8px}.setnav button{min-height:46px;padding-block:6px}.setnav small{display:none}}}
+@media (max-height:500px){@container (min-width:680px){:is(#midiDlg,#tmDlg) .vd-head,.setbar{padding-block:8px}.setnav button{min-height:46px;padding-block:6px}.setnav small{display:none}}}
 /* Phone remote (Settings) */
 .prpair{display:flex;gap:18px;align-items:center;padding:14px;border-radius:14px;background:var(--panel2)}
 .prpair p{margin:6px 0 0}.prqr{flex:none;width:172px;height:172px;border-radius:10px;overflow:hidden;background:#fff}.prqr svg{display:block;width:100%;height:100%;fill:#071a24}
@@ -565,6 +575,7 @@ body{font-size:15px}
 :root{--muted:#a6c4cf}
 :root[data-theme="graphite"]{--muted:#b2bac3}
 :root[data-theme="light"]{--muted:#4b5b74}
+:root[data-theme="light"] :is(.implist .ok,.vrow .st.mine,.vcchip[data-st="on"]:not(.hit) svg){color:#047857}
 .note{font-size:13.5px!important;line-height:1.5}
 h2{font-size:12px!important}
 .lbl,.ktg .lbl,.zoombar .lbl,.arrbar .lbl{font-size:12px!important}
@@ -706,7 +717,7 @@ body.ph[data-ptab="mix"] .mixer{display:block!important;overflow:visible}
 body.ph .panel{border-radius:16px}
 .phhead{position:fixed;z-index:60;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 body.ph .phhead{display:flex}
-.phlogo{width:34px;height:34px;flex:none;display:grid}.phlogo svg{width:100%;height:100%}
+.phlogo{width:34px;height:34px;flex:none;display:grid}.phlogo svg{width:100%;height:100%}.phlogo .ring{stroke:#6FDCC6}
 .pht{flex:1;min-width:0;display:flex;flex-direction:column}
 .pht b{font:700 18px var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .pht span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -923,6 +934,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
     </div>
     <div class="barright"><button class="acct" id="acctBtn" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span class="al">Sign in</span><i class="an" hidden></i></button><a class="updbar" id="updBar" hidden target="_blank" rel="noopener"></a><button class="themebtn pdchip" id="pdChip" hidden title="Foot pedal: lights up on each press. Tap for its settings." aria-label="Foot pedal" data-help="Foot pedal: lights up on each press"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.5 19.6 8.2a1.2 1.2 0 0 1 1.7.6l.5 1.3a1.2 1.2 0 0 1-.6 1.5L10 17.5zM2 19h20v2H2z"/></svg></button><button class="chip vcchip" id="vcChip" hidden title="Voice cues are listening. Tap for settings."><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="vcLbl">Listening</span></button><button class="chip lockchip" id="lockBtn" aria-pressed="false" data-help="Sunday mode: locks editing so nothing gets changed by accident"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4zm2 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span id="lockLbl">Sunday mode</span></button><button class="themebtn" id="helpBtn" title="What does everything do?" aria-label="Help" data-help="Help: shows what each control does">?</button><button class="themebtn" id="midiOpen" title="Settings: audio routing, guide voice and MIDI" aria-label="Settings" data-help="Settings: audio routing, test tones, guide voice, MIDI and the Sunday mode PIN"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><span style="position:relative"><button class="themebtn" id="cTheme" title="Colour theme" aria-label="Colour theme" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     <div class="thememenu" id="themeMenu" role="menu" hidden>
+      <button role="menuitemradio" data-t="auto"><span class="dots"><i style="background:#071a24"></i><i style="background:#ffffff"></i><i style="background:#38bdf8"></i></span><span>Match device<small>Dark or light, like the device</small></span></button>
       <button role="menuitemradio" data-t="dark"><span class="dots"><i style="background:#071a24"></i><i style="background:#38bdf8"></i><i style="background:#a78bfa"></i></span><span>Ocean Glass<small>Dark · for the stage</small></span></button>
       <button role="menuitemradio" data-t="graphite"><span class="dots"><i style="background:#191c20"></i><i style="background:#2dd4bf"></i><i style="background:#60a5fa"></i></span><span>Graphite Teal<small>Dark · neutral</small></span></button>
       <button role="menuitemradio" data-t="light"><span class="dots"><i style="background:#ffffff"></i><i style="background:#2563eb"></i><i style="background:#fbbf24"></i></span><span>Sanctuary Light<small>Light · rehearsals and daytime</small></span></button>
@@ -1405,11 +1417,11 @@ function renderNoShared(){const t=window.traxTeam,api=teamApi();
   const html=api?`<p>${esc(teamName())} hasn’t shared a setlist yet.${teamCanEdit()?' To share one, open it in My setlists, press ⋯ and choose Share.':' It shows here as soon as your worship leader or pastor shares one.'}</p>`
     :t&&t.signedIn?'<p>Choose which church’s setlists to show here.</p><button class="btn primary" data-no="account">Choose your church</button>'
     :t&&t.asking?`<p>Waiting for a leader at ${esc(t.asking)} to approve you. The setlists show here by themselves.</p><button class="linkbtn" data-no="church">See my request</button>`
-    :`<p>${t&&t.setlists.stale()?'This device doesn’t get your church’s setlists any more. Pick your church to ask again.':'Your church’s setlists show here. Pick your church and a leader approves you. No sign-in needed.'}</p><button class="btn primary" data-no="church">Choose your church</button><button class="linkbtn" data-no="signin">I’m a worship leader or pastor</button>`;
+    :`<p>${t&&t.setlists.off()?'Your leader turned off updates on this device. They come back by themselves once your leader turns them on.':t&&t.setlists.stale()?'This device doesn’t get your church’s setlists any more. Pick your church to ask again.':'Your church’s setlists show here. Pick your church and a leader approves you. No sign-in needed.'}</p><button class="btn primary" data-no="church">Choose your church</button><button class="linkbtn" data-no="signin">I’m a worship leader or pastor</button>`;
   if(html!==noneHtml)$('#slNone').innerHTML=noneHtml=html}
 $('#slNone').addEventListener('click',e=>{const b=e.target.closest('[data-no]'),t=window.traxTeam;if(!b||!t)return;
   if(b.dataset.no==='church')t.join();else if(b.dataset.no==='signin')t.signIn();else t.open('account')});
-$('#slAskGo').onclick=()=>window.traxTeam.open('join');
+$('#slAskGo').onclick=()=>window.traxTeam.review();
 const freeName=n=>{n=n.slice(0,60);const taken=new Set(setlists.map(x=>x.name));if(!taken.has(n))return n;let k=2;while(taken.has(`${n} (${k})`))k++;return `${n} (${k})`};
 $('#slCopy').onclick=()=>{if(T.playing){status('Stop the song first, then copy the setlist.');return}
   const {ids,trans,arrSel,pending,order,fade}=curSet,set={id:'l'+Date.now().toString(36),name:freeName(curSet.name),...structuredClone({ids,trans:trans||{},arrSel:arrSel||{},pending:pending||[],order:order||[],fade:fade||6})};
@@ -2764,13 +2776,10 @@ let tlZ=1,tlV=0,tlUserAt=0,TC=null;
 function themeColors(){const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
   TC={wave:v('--wave'),on:v('--wave-on'),ink:v('--ink-on-color'),cue:v('--cue'),accent:v('--accent'),muted:v('--muted'),grid:v('--grid'),
     sec:Object.fromEntries(['intro','verse','pre','chorus','bridge','tag','other'].map(k=>[k,v('--sec-'+k)]))};return TC}
-function setTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
-  const cur=t||'dark';document.querySelectorAll('#themeMenu [data-t]').forEach(b=>b.setAttribute('aria-checked',b.dataset.t===cur));TC=null;
-  try{localStorage.setItem('cueline-theme',t||'')}catch(_){}}
+traxLook.onShow(()=>{TC=null;document.querySelectorAll('#themeMenu [data-t]').forEach(b=>b.setAttribute('aria-checked',b.dataset.t===traxLook.pick))});
 $('#cTheme').onclick=e=>{const m=$('#themeMenu');m.hidden=!m.hidden;$('#cTheme').setAttribute('aria-expanded',!m.hidden);e.stopPropagation()};
-$('#themeMenu').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;setTheme(b.dataset.t);$('#themeMenu').hidden=true;$('#cTheme').setAttribute('aria-expanded','false')});
+$('#themeMenu').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;traxLook.set(b.dataset.t);$('#themeMenu').hidden=true;$('#cTheme').setAttribute('aria-expanded','false')});
 document.addEventListener('click',e=>{if(!e.target.closest('#themeMenu,#cTheme'))$('#themeMenu').hidden=true});
-try{const t=localStorage.getItem('cueline-theme');setTheme(['dark','graphite','light'].includes(t)?t:'dark')}catch(_){setTheme('dark')}
 let tlRecording=false; // show the song as recorded (markers draggable) even when it has a custom order
 const tlView=s=>tlRecording?null:arrView(s);
 function tlLayout(song){const view=tlView(song),D=view?view.total:pdur(song),span=D/tlZ;tlV=Math.max(0,Math.min(D-span,tlV));return{view,D,span}}
@@ -4143,7 +4152,7 @@ boot();
     window.__phGo=on?go:null;
     if(on){const mc=$('.app>header .mastercol');if(mc){const mark=document.createComment('ph');mc.before(mark);spots.push([mc,mark]);const w=document.createElement('div');w.className='phmaster';w.id='phMaster';w.appendChild(mc);$('.mixer').prepend(w)}
       for(const [sel,to] of MOVES){const el=$(sel);if(!el)continue;const mark=document.createComment('ph');el.before(mark);spots.push([el,mark]);$(to).appendChild(el)}
-      if(!$('#phLogo').firstChild){const l=$('#brand .logo svg');if(l)$('#phLogo').appendChild(l.cloneNode(true))}
+      if(!$('#phLogo').firstChild){const l=$('#brand .logo svg');if(l)$('#phLogo').innerHTML=l.outerHTML.replace(/\bid="([^"]+)"/g,'id="ph-$1"').replace(/url\((['"]?)#/g,'url($1#ph-')} // own ids: colours can't be borrowed from the hidden top bar
       document.body.classList.remove('showSet','showPad');if(!document.body.dataset.ptab)document.body.dataset.ptab='play';tab(document.body.dataset.ptab)}
     else{while(spots.length){const [el,mark]=spots.pop();mark.replaceWith(el)}const w=$('#phMaster');if(w)w.remove()}}
   // The guided tour: is this control reachable on a phone? With show, also open its tab (or the ⋯ sheet) and scroll to it.
