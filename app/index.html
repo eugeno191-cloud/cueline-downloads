@@ -3056,14 +3056,15 @@ const lpClock=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String
 function lpTime(s,p){const {view,D}=tlLayout(s),t='/ '+lpClock(D);if($('#lpDur').textContent!==t)$('#lpDur').textContent=t;return lpClock(Math.max(0,view?playheadT(s,Math.max(0,p),view):p))}
 $('#lpZoom').onclick=()=>{const s=songs[cur];if(!s)return;if(tlZ>1.001){tlZ=1;tlV=0;return}const {view}=tlLayout(s),ph=playheadT(s,curPos(),view);zoomTo(4,Math.max(0,ph),.3);tlUserAt=0};
 const lpRunAt=(s,e)=>{const r=tl.getBoundingClientRect(),x=e.clientX-r.left;return lpMap(s,r.width).runs.find(q=>x<q.x1&&q.ks.length)};
-function lpTap(s,e){const q=lpRunAt(s,e);if(!q)return false; // no parts yet: a tap moves the play marker, as it always did
+/* While the song plays, a tap picks the part to play next. Stopped or paused (or with no parts yet), it moves the play marker to that exact spot. */
+function lpTap(s,e){const q=T.playing&&lpRunAt(s,e);if(!q)return false;
   tapRun(secRuns.find(g=>g.i===q.i)||q);return true}
 let lpHold=null;
-tl.addEventListener('pointerdown',e=>{const s=songs[cur];if(!lpOn()||!s||!s.ready||e.button>0)return;const q=lpRunAt(s,e);if(!q)return;
+tl.addEventListener('pointerdown',e=>{const s=songs[cur];if(!lpOn()||!s||!s.ready||e.button>0||!T.playing)return;const q=lpRunAt(s,e);if(!q)return;
   lpHold={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpHold=null;if(q.ks.length<2)return;tlDragged=true;lpTimes(q,e.clientX);addEventListener('pointerup',()=>setTimeout(()=>{tlDragged=false},50),{once:true})},480)}});
 const lpLet=()=>{if(lpHold)clearTimeout(lpHold.t);lpHold=null};
 tl.addEventListener('pointermove',e=>{if(lpHold&&Math.hypot(e.clientX-lpHold.x,e.clientY-lpHold.y)>8)lpLet();
-  const s=songs[cur];if(e.buttons||!lpOn()||!s||!s.ready)return;const q=lpRunAt(s,e),t=!q?'':q.name+(q.ks.length>1?` ×${q.ks.length}: tap to play it next, hold to pick one`:': tap to play it next');if(tl.title!==t)tl.title=t});
+  const s=songs[cur];if(e.buttons||!lpOn()||!s||!s.ready)return;const q=lpRunAt(s,e),t=!q?'':!T.playing?q.name+': click to move here':q.name+(q.ks.length>1?` ×${q.ks.length}: tap to play it next, hold to pick one`:': tap to play it next');if(tl.title!==t)tl.title=t});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>tl.addEventListener(n,lpLet));
 tl.addEventListener('contextmenu',e=>{if(isLp())e.preventDefault()});
 /* One small menu at a time: a run's times, a song's ⋯. */
@@ -3602,7 +3603,7 @@ const TOUR=[
   [['#lpBpm','#ktBar'],'Key and tempo','Change the key and tempo, even while the song is playing.'],
   [['#aiOpen','#tgSet'],'Setlist helper','Suggests an order for your setlist, or builds one from your library. With a Claude API key in Settings, you can also chat with the AI helper to plan a service.'],
   [['#lpEdit','#editBtn'],'Edit song','Shows the tools for markers, arrangements, zoom and song details. Press Done editing when you’re finished.'],
-  ['#timeline','The song','The whole song with its sections. Tap anywhere to move the play marker there, or drag the marker itself.','The whole song, coloured by part. Tap a part to play it next, and tap it again to cancel. Press and hold a part like B ×4 to pick one of its times. Drag the white line to move to any spot.'],
+  ['#timeline','The song','The whole song with its sections. Tap anywhere to move the play marker there, or drag the marker itself.','The whole song, coloured by part. While it’s stopped or paused, tap anywhere to move the white line there. While it plays, tap a part to play it next, and tap it again to cancel. Press and hold a part like B ×4 to pick one of its times.'],
   ['#lpLoop','Loop','Repeats the part that’s playing until you press it again.'],
   ['#lpTiles','Tiles','Shows the parts as tiles under the song as well.'],
   ['#sections','Sections','Tap a section to go there when the current one ends. Tap it again to cancel. The same part several times in a row is one box: its numbers go to each time. The loop button repeats a section.'],
