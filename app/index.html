@@ -1619,6 +1619,7 @@ const bdur=s=>60/(s.bpm*rate(s));                      // one beat
 const barDur=s=>s.beats*bdur(s);
 const pdur=s=>s.duration/rate(s);                      // length at the playing tempo
 const off0=s=>(s.offset||0)/rate(s);                   // where bar 1 starts
+const bar1=s=>{const o=off0(s),b=barDur(s);return b-o<.06?o-b:o}; // the first downbeat: a bar line heard a few ms before the recording starts counts too
 const ensureIds=s=>{for(const x of s.sections)if(!x.id)x.id=Math.random().toString(36).slice(2,9)};
 const sections=s=>{ensureIds(s);const r=rate(s);return s.sections.map((x,i,a)=>({...x,start:x.start/r,end:i+1<a.length?a[i+1].start/r:pdur(s)}))};
 /* The arrangement is the order sections are played in: by default the order of the markers,
@@ -1802,7 +1803,7 @@ function applyMix(song){
 }
 
 /* ---------- transport ---------- */
-const T={step:-1,ciEnd:null,playing:false,pausedPos:0,maps:[],active:null,pending:null,clickHorizon:0,lastP:0,loop:-1,timer:0,startedAt:0};
+const T={step:-1,ciEnd:null,playing:false,pausedPos:0,maps:[],active:null,pending:null,clickHorizon:0,clickTop:-1,clickWait:false,lastP:0,loop:-1,timer:0,startedAt:0};
 function posAt(t){let m=T.maps[0];for(const x of T.maps)if(x.t<=t)m=x;return m.pos+(t-m.t)}
 const curPos=()=>T.playing?posAt(ctx.currentTime):T.step<0&&T.pausedPos<=0?startPos(songs[cur]):T.pausedPos;
 const startPos=s=>{const x=s&&activeIds(s)&&steps(s)[0];return x?x.start:0}; // the top of the song: where the first part of the chosen order starts in the recording
@@ -1880,8 +1881,9 @@ function play(){
     status('Starting the key and tempo engine…');ensureLive(song).then(()=>{if(songs[cur]===song&&!T.playing){status('');play()}}).catch(e=>status(stretchErr(e)));return}
   song.liveMode=needsLive(song)&&usingLiveReady(song);T.startedAt=performance.now();
   touchStems(song,curPos());
-  const ci=S.countIn&&!song.listening?barDur(song):0,t0=ctx.currentTime+(song.liveMode?LIVE_LEAD:START_LEAD);let off=curPos();if(off>=pdur(song)-.05){T.step=-1;off=startPos(song)}
-  T.step=stepAt(steps(song),off,T.step);midiStart(t0);T.maps=[{t:t0+ci,pos:off}];T.clickHorizon=t0;T.active=startVoice(t0+ci,off);T.pending=null;T.lastP=off-ci-.01;T.ciEnd=ci?off:null;T.playing=true;unstick();
+  const t0=ctx.currentTime+(song.liveMode?LIVE_LEAD:START_LEAD);let off=curPos();if(off>=pdur(song)-.05){T.step=-1;off=startPos(song)}
+  const ci=S.countIn&&!song.listening?countLen(song,off):0;
+  T.step=stepAt(steps(song),off,T.step);midiStart(t0);T.maps=[{t:t0+ci,pos:off}];T.clickHorizon=T.clickTop=t0;T.clickWait=!ci;T.active=startVoice(t0+ci,off);T.pending=null;T.lastP=off-ci-.01;T.ciEnd=ci?off:null;T.playing=true;unstick();
   startTimer();tick();ui();klTransport();
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{})}catch(e){}
 }
@@ -1898,12 +1900,12 @@ function seek(pos,stepHint){
   const song=songs[cur];pos=Math.max(0,Math.min(pdur(song)-.05,pos));
   T.step=stepHint!==undefined?stepHint:stepAt(steps(song),pos,-1);
   if(!T.playing){T.pausedPos=pos;return}
-  killSources();unduck(song);T.ciEnd=null;const t=ctx.currentTime+(usingLive(song)?LIVE_LEAD:.03);T.maps=[{t,pos}];T.clickHorizon=t;T.active=startVoice(t,pos);T.lastP=pos;setTimeout(klTransport,60);
+  killSources();unduck(song);T.ciEnd=null;const t=ctx.currentTime+(usingLive(song)?LIVE_LEAD:.03);T.maps=[{t,pos}];T.clickHorizon=T.clickTop=t;T.clickWait=true;T.active=startVoice(t,pos);T.lastP=pos;setTimeout(klTransport,60);
 }
 function scheduleJump(t,target,step,auto=false){
   const s=songs[cur];
   if(T.pending){if(!cancelPending()){silence(T.pending.voice.kind==='buf'?T.pending.voice:null);if(T.pending){T.maps.pop();T.pending=null}}}
-  T.ciEnd=null;
+  T.ciEnd=null;T.clickWait=false;
   if(T.active&&T.active.kind==='live'){liveAt(s,t,target*s.ar);T.pending={t,target,step,auto,voice:{kind:'live'}}}
   else{T.active.srcs.forEach(x=>stopSrc(x,t,true));T.pending={t,target,step,auto,voice:{kind:'buf',srcs:makeSources(t,target)}}}
   T.maps.push({t,pos:target});
@@ -1924,17 +1926,22 @@ function jumpTo(k){
   scheduleJump(t,s.start,k);if(t-now<2*barDur(song)-.05)voiceName(s.name,now+.03,cueStems(song,'guide').length&&(!ownOn(song,'guide')||Math.abs(posAt(t-.001)-s.start)<.02));renderSections();
 }
 function click(t,acc,half){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(half?.32:acc?.9:.55,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(clickGain);o.start(t);o.stop(t+.06)}
+/* The first click is always the high one, on beat 1:
+   - a count-in starts on a bar line and lasts at least about a bar, also when the recording starts in the middle of one;
+   - without a count-in, the click waits for bar 1 when Play starts before it (clickWait);
+   - a beat up to 60 ms before the spot where Play starts is clicked right away, not skipped (clickTop). */
+function countLen(s,off){const b=barDur(s),o=off0(s);return off-(o+Math.floor((off-b+bdur(s)/2-o)/b)*b)}
 function scheduleClicks(now){
   const song=songs[cur],bd=bdur(song),o=off0(song),B=song.beats,end=now+.25,from=Math.max(T.clickHorizon,now);
   if(end<=from)return;
   for(let j=0;j<T.maps.length;j++){const m=T.maps[j],a=Math.max(from,j?m.t:-1e9),b=Math.min(end,j+1<T.maps.length?T.maps[j+1].t:1e9);if(b<=a)continue;
-    const pa=m.pos+(a-m.t),pb=m.pos+(b-m.t);
-    for(let k=Math.ceil((pa-o)/bd-1e-6);o+k*bd<pb-1e-9;k++){const bp=o+k*bd;if(bp>pdur(song)-1.5)break;const tt=m.t+(bp-m.pos);const mv=nextMove(bp,j,m),hold=!!mv&&!mv.ci&&!mv.nat&&mv.bpos-bp<=2*B*bd+1e-3&&holdGuide(song);
+    const pa=m.pos+(a-m.t),pb=m.pos+(b-m.t),late=a===T.clickTop?Math.min(.06/bd,.2):1e-6,first=T.clickWait?bar1(song)-1e-6:-1e9;
+    for(let k=Math.ceil((pa-o)/bd-late);o+k*bd<pb-1e-9;k++){const bp=o+k*bd;if(bp>pdur(song)-1.5)break;const tt=Math.max(a,m.t+(bp-m.pos));const mv=nextMove(bp,j,m),hold=!!mv&&!mv.ci&&!mv.nat&&mv.bpos-bp<=2*B*bd+1e-3&&holdGuide(song);
       duckOwn(song,Math.max(now,tt-.01),hold);
-      if(!cueStems(song,'click').length||(mv&&mv.ci)||(hold&&cueStems(song,'click').some(t=>cueKinds(t)===3&&!t.mute)))click(tt,mod(k,B)===0); // a single click-and-guide stem is held back whole, so the built-in click fills in
+      if(bp>=first)if(!cueStems(song,'click').length||(mv&&mv.ci)||(hold&&cueStems(song,'click').some(t=>cueKinds(t)===3&&!t.mute)))click(tt,mod(k,B)===0); // a single click-and-guide stem is held back whole, so the built-in click fills in
       guideBeat(tt,bp,mv)}
     if(cue.clickDouble)for(let k=Math.ceil((pa-o)/bd-.5-1e-6);o+(k+.5)*bd<pb-1e-9;k++){const bp=o+(k+.5)*bd;if(bp>pdur(song)-1.5)break;
-      if(clickHeard(song)||(j===0&&T.ciEnd!==null&&bp<T.ciEnd))click(m.t+(bp-m.pos),false,true)}
+      if(bp>=first&&clickHeard(song)||(j===0&&T.ciEnd!==null&&bp<T.ciEnd))click(m.t+(bp-m.pos),false,true)}
     if(MIDI.clockOut){const q=bd/24;for(let k=Math.ceil((pa-o)/q-1e-6);o+k*q<pb-1e-9;k++)MIDI.clockOut(m.t+(o+k*q-m.pos))}}
   T.clickHorizon=end;
 }

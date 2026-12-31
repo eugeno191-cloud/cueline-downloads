@@ -29,7 +29,7 @@ function LISTENER(){
   const at=(a,t)=>{const i=Math.floor(t),f=t-i;return i>=0&&i+1<a.length?a[i]*(1-f)+a[i+1]*f:0};
   function comb(o,P,ph){let s=0,c=0;for(let t=ph;t<o.length-1;t+=P){s+=at(o,t);c++}return c?s/c:0}
   function bestPhase(o,P,steps){let b={s:-1,ph:0};for(let i=0;i<steps;i++){const ph=i*P/steps,s=comb(o,P,ph);if(s>b.s)b={s,ph}}return b}
-  function tempo(o,fps){
+  function tempo(o,low,fps){
     const n=o.length,minL=Math.floor(fps*60/200),maxL=Math.ceil(fps*60/50),ac=new Float64Array(2*maxL+2);
     for(let L=minL;L<=Math.min(2*maxL+1,n-1);L++){let s=0;for(let i=0;i+L<n;i++)s+=o[i]*o[i+L];ac[L]=s/(n-L)}
     let bestL=minL,bs=-1;
@@ -50,10 +50,14 @@ function LISTENER(){
        So the whole number is used only when it fits the entire song as well as the measured tempo does. */
     const whole=Math.round(bpm),fit=b=>bestPhase(o,60*fps/b,96).s;
     bpm=Math.abs(bpm-whole)<.3&&fit(whole)>.93*fit(bpm)?whole:Math.round(bpm*100)/100;
-    const P=60*fps/bpm;return{bpm,P,ph:bestPhase(o,P,96).ph,three,four}}
+    const P=60*fps/bpm;let ph=bestPhase(o,P,96).ph;
+    /* Syncopated songs hit almost as hard between the beats as on them. The kick and bass tell which is which. */
+    const h=(ph+P/2)%P;if(comb(o,P,h)>.7*comb(o,P,ph)&&comb(low,P,h)>1.15*comb(low,P,ph))ph=h;
+    return{bpm,P,ph,three,four}}
   const z=a=>{const m=a.reduce((x,y)=>x+y,0)/(a.length||1),sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length||1))||1;return a.map(v=>(v-m)/sd)};
   const capped=a=>{const s=[...a].sort((x,y)=>x-y),t=s[Math.floor(.98*(s.length-1))]||0;return a.map(v=>Math.min(v,t))};
-  function meterAndDownbeat(o,low,P,ph,fps,lag,sp,{three,four}){
+  function meterAndDownbeat(o,low,P,ph,fps,lag,sp,{three,four},start){
+    // start: where the recording begins, in beats after the first one heard. Most tracks are cut to begin on a bar line, so a close call goes to that beat.
     // per beat: kick/bass weight, how much the harmony changes (chords usually change on beat 1), and where whole sections turn
     const lowA=[],C=[],E=[];
     for(let t=ph;t<o.length-1;t+=P){let m=0;for(let d=-3;d<=3;d++)m=Math.max(m,at(low,Math.round(t)+d));lowA.push(m);
@@ -66,7 +70,7 @@ function LISTENER(){
     const change=(M,w,angle)=>M.map((_,k)=>{if(k<w||k+w>n)return 0;const a=sum(M,k-w,k),b=sum(M,k,k+w);let ab=0,aa=0,bb=0,d=0;
       for(let i=0;i<a.length;i++){ab+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];d+=(a[i]-b[i])**2}return angle?1-ab/(Math.sqrt(aa*bb)+1e-9):Math.sqrt(d)});
     const zc=z(capped(change(C,2,true))),zl=z(capped(lowA)),zs=z(change(C,8,true).map(v=>v*v)),ze=z(change(E,8,false).map(v=>v**3)),res={};
-    for(const M of[3,4]){let best={c:-1e9,d:0};for(let d=0;d<M;d++){let s=0,q=0,c=0;for(let k=d;k<n;k+=M){s+=zc[k]+.6*zl[k];q+=.3*zs[k]+.3*ze[k];c++}if((s+q)/c>best.c)best={c:(s+q)/c,d,base:s/c}}res[M]=best}
+    for(const M of[3,4]){let best={c:-1e9,d:0};const top=Math.abs(start-Math.round(start))<.12?((Math.round(start)%M)+M)%M:-1;for(let d=0;d<M;d++){let s=0,q=0,c=0;for(let k=d;k<n;k+=M){s+=zc[k]+.6*zl[k];q+=.3*zs[k]+.3*ze[k];c++}const all=(s+q)/c+(d===top?.3:0);if(all>best.c)best={c:all,d,base:s/c}}res[M]=best}
     const M=three||(!four&&res[3].base>res[4].base+.15)?3:4;return{beats:M,d:res[M].d}}
   function spectrum(x,sr,want){ // chords (12 notes) and tone colour (16 half-octave bands), about ten times a second
     const N=4096,H=1024,n=Math.max(0,Math.floor((x.length-N)/H)),win=hann(N),re=new Float64Array(N),im=new Float64Array(N),pcs=[],bd=[];
@@ -84,9 +88,9 @@ function LISTENER(){
     all.sort((a,b)=>b.c-a.c);return{...all[0],sure:all[0].c-all[1].c>.04}}
   onmessage=e=>{const{mix,ton,sr}=e.data;
     try{const same=ton===mix,sp=spectrum(mix,sr,{bands:true,chroma:same});if(!same)sp.chroma=spectrum(ton,sr,{chroma:true}).chroma;
-      const on=onsets(mix,sr),t=tempo(on.flux,on.fps),md=meterAndDownbeat(on.flux,on.low,t.P,t.ph,on.fps,on.lag-sp.lag,sp,t),k=key(sp.chroma,sp.n);
+      const on=onsets(mix,sr),t=tempo(on.flux,on.low,on.fps),md=meterAndDownbeat(on.flux,on.low,t.P,t.ph,on.fps,on.lag-sp.lag,sp,t,-(t.ph/on.fps+on.lag)/(60/t.bpm)),k=key(sp.chroma,sp.n);
       const per=60/t.bpm,down=(t.ph/on.fps)+on.lag+md.d*per,bar=md.beats*per;
-      postMessage({ok:true,bpm:t.bpm,beats:md.beats,offset:((down%bar)+bar)%bar,pc:k.pc,minor:k.minor,keySure:k.sure,chroma:sp.chroma,bands:sp.bands,chFps:sp.fps,chLag:sp.lag},[sp.chroma.buffer,sp.bands.buffer])}
+      postMessage({ok:true,bpm:t.bpm,beats:md.beats,offset:bar-((down%bar)+bar)%bar<.06?0:((down%bar)+bar)%bar,pc:k.pc,minor:k.minor,keySure:k.sure,chroma:sp.chroma,bands:sp.bands,chFps:sp.fps,chLag:sp.lag},[sp.chroma.buffer,sp.bands.buffer])}
     catch(err){postMessage({ok:false,error:String(err)})}};
 }
 
