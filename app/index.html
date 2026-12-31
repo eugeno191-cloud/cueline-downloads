@@ -967,14 +967,20 @@ body.lp:not(.editing) #ktBar .ktg{display:grid;grid-template-columns:62px 40px m
 body.lp:not(.editing) #ktBar .ktg .tedit{width:100%!important;height:40px}body.lp:not(.editing) #ktBar .keypick{top:46px;left:auto;right:0;z-index:5}body.lp:not(.editing) #ktBar #editBtn{display:none}
 body.lp:not(.editing) .arrbar:has(#arrPick[hidden]):not(:has(#arrCancel:not([hidden]))){display:none}
 body.lp:not(.editing) .arrbar:has(#arrCancel:not([hidden])) #arrEdit{display:inline-flex!important}
-/* tiles: one short row per part, shown with the Tiles button */
+/* tiles: a tile per part, shown with the Tiles button. A part that repeats has a numbered button for each time. */
 body.lp:not(.tiles):not(.editing) #sections:not(.arranging){display:none}
 body.lp #sections{max-height:min(34vh,250px)}
-body.lp #sections:not(.arranging){grid-template-columns:repeat(auto-fill,minmax(118px,1fr))!important;gap:7px;max-height:min(24vh,146px)}
-body.lp #sections:not(.arranging) .sec{box-sizing:border-box;grid-column:auto!important;height:42px;min-height:0;flex-direction:row!important;align-items:center;justify-content:space-between;padding:0 10px;border-radius:9px;border-color:transparent;background:color-mix(in srgb,var(--sc) 24%,var(--panel2))}
+body.lp #sections:not(.arranging){display:flex;flex-wrap:wrap;gap:7px;max-height:min(24vh,146px)}
+body.lp #sections:not(.arranging) .sec{box-sizing:border-box;flex:1 1 auto;width:auto;min-width:92px;max-width:210px;gap:12px!important;height:42px;min-height:0;flex-direction:row!important;align-items:center;justify-content:flex-start;padding:0 6px 0 12px;border-radius:9px;border-color:transparent;background:color-mix(in srgb,var(--sc) 24%,var(--panel2))}
 body.lp #sections:not(.arranging) .sec.on{background:var(--sc)}body.lp #sections:not(.arranging) .sec.queued{border:2px dashed var(--fg)}
-body.lp #sections:not(.arranging) .sec :is(.sw,.k,.reps,.loopbtn){display:none}
-body.lp #sections:not(.arranging) .sec .nm{flex:1;min-width:0;display:flex;justify-content:space-between;text-transform:none;font:600 15px var(--f-display)!important}
+body.lp #sections:not(.arranging) .sec :is(.sw,.k,.times,.loopbtn){display:none}
+body.lp #sections:not(.arranging) .sec .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;font:600 15px var(--f-display)!important}
+body.lp #sections:not(.arranging) .sec.run{max-width:min(100%,calc(170px + var(--n)*44px))}body.lp #sections:not(.arranging) .sec.run .nm{flex:none;max-width:140px}
+body.lp #sections:not(.arranging) .reps{flex:1;flex-wrap:nowrap;gap:3px;margin:0}
+body.lp #sections:not(.arranging) .reps button{min-width:28px;border-radius:6px;background:color-mix(in srgb,var(--sc) 34%,var(--panel2));font-family:var(--f-body)}
+body.lp #sections:not(.arranging) .sec.on .reps button{background:rgba(4,16,24,.18)}body.lp #sections:not(.arranging) .sec.on .reps button.on{background:#fff;color:#04121a}
+@media(orientation:portrait){body.lp #sections:not(.arranging){max-height:min(24vh,260px)}}
+@media(pointer:coarse){body.lp #sections:not(.arranging) .sec{height:46px}body.lp #sections:not(.arranging) .reps button{min-width:36px;height:38px}}
 /* faders */
 body.lp .mixer{grid-column:1;grid-row:3/5;padding:2px 10px 2px 0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;overflow:hidden auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
 body.lp .mixer::-webkit-scrollbar{width:9px}body.lp .mixer::-webkit-scrollbar-track{background:none}body.lp .mixer::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 30%,transparent);border-radius:5px}
@@ -2505,7 +2511,7 @@ function renderSections(){renderTlMode();lpParts();
   if(!sc.length){$('#sections').innerHTML=songs[cur]&&songs[cur].listening?'<div class="empty">Finding the tempo and sections… You can play the song now.</div>':`<div class="empty">No sections yet. Play the song and add a marker at the start of each part (Intro, Verse, Chorus…), or tap “Suggest markers from the music”. Markers snap to the bar.</div>`;return}
   secRuns=runsOf(st,arranging);
   const one=(s,k,n)=>`<button class="sec" data-i="${k}" style="--sc:${secColor(s.name)}"><span class="sw"></span><span class="k">${n<9?n+1+' · ':''}${fmtBars((s.end-s.start)/b,song.beats)}</span><span class="nm">${esc(s.name)}</span><span class="loopbtn" role="button" tabindex="0" data-loop="${k}" aria-label="Loop ${esc(s.name)}" aria-pressed="${T.loop===k}">${LOOP_SVG}</span>${arranging?`<span class="secacts"><span data-act="left" role="button" aria-label="Move earlier">◀</span><span data-act="right" role="button" aria-label="Move later">▶</span><span data-act="dup" role="button" aria-label="Repeat this part">⧉</span><span data-act="del" role="button" aria-label="Skip this part">✕</span></span>`:''}</button>`,many=(g,n)=>{const s=st[g.i],len=g.ks.map(k=>fmtBars((st[k].end-st[k].start)/b,song.beats)),even=len.every(x=>x===len[0]),lp=g.ks.includes(T.loop);
-    return `<div class="sec run" data-i="${g.i}" data-n="${g.ks.length}" style="--sc:${secColor(s.name)}"><span class="sw"></span><span class="k">${n<9?n+1+' · ':''}${even?len[0]:fmtBars((st[g.ks[g.ks.length-1]].end-s.start)/b,song.beats)+' in all'}</span><span class="nm">${esc(s.name)}<span class="times">×${g.ks.length}</span></span><span class="reps">${g.ks.map((k,j)=>`<button type="button" data-rep="${k}"${T.loop===k?' class="looped"':''} title="${esc(s.name)}, time ${j+1} of ${g.ks.length} (${len[j]})" aria-label="${esc(s.name)}, time ${j+1} of ${g.ks.length}">${j+1}</button>`).join('')}</span><span class="loopbtn" role="button" tabindex="0" data-loop="${g.i}" title="Loop the ${esc(s.name)} that’s playing" aria-label="Loop one ${esc(s.name)}" aria-pressed="${lp}">${LOOP_SVG}</span></div>`};
+    return `<div class="sec run" data-i="${g.i}" data-n="${g.ks.length}" style="--sc:${secColor(s.name)};--n:${g.ks.length}"><span class="sw"></span><span class="k">${n<9?n+1+' · ':''}${even?len[0]:fmtBars((st[g.ks[g.ks.length-1]].end-s.start)/b,song.beats)+' in all'}</span><span class="nm">${esc(s.name)}<span class="times">×${g.ks.length}</span></span><span class="reps">${g.ks.map((k,j)=>`<button type="button" data-rep="${k}"${T.loop===k?' class="looped"':''} title="${esc(s.name)}, time ${j+1} of ${g.ks.length} (${len[j]})" aria-label="${esc(s.name)}, time ${j+1} of ${g.ks.length}">${j+1}</button>`).join('')}</span><span class="loopbtn" role="button" tabindex="0" data-loop="${g.i}" title="Loop the ${esc(s.name)} that’s playing" aria-label="Loop one ${esc(s.name)}" aria-pressed="${lp}">${LOOP_SVG}</span></div>`};
   $('#sections').innerHTML=secRuns.map((g,n)=>g.ks.length>1?many(g,n):one(st[g.i],g.i,n)).join('');
   $('#arrAdd').innerHTML=sc.map((s,i)=>`<option value="${s.id}">${esc(s.name)} (bar ${Math.round((s.start-off0(song))/b)+1})</option>`).join('');
   lastSecUI=-2;fitSecNames();
@@ -2857,7 +2863,7 @@ function frame(){
     $('#bbt').textContent=inCount?`Count-in · ${mod(beatIdx,song.beats)+1}`:p<o-1e-3?`Pickup · Beat ${mod(beatIdx,song.beats)+1}`:`Bar ${Math.floor((p-o+1e-4)/b)+1} · Beat ${mod(beatIdx,song.beats)+1}`;
     const k=secIndex(sc,p);
     const st=steps(song),kk=T.playing?T.step:stepAt(st,p,T.step),pendIdx=T.pending?T.pending.step:-1,key=kk*100+pendIdx;
-    if(key!==lastSecUI){lastSecUI=key;$('#sections').querySelectorAll('.sec,[data-rep]').forEach(el=>{const i=+(el.dataset.rep??el.dataset.i),n=+el.dataset.n||1,has=k=>k>=i&&k<i+n;el.classList.toggle('on',has(kk)&&!inCount);el.classList.toggle('queued',has(pendIdx)&&!(n>1&&has(kk)))})}
+    if(key!==lastSecUI){lastSecUI=key;$('#sections').querySelectorAll('.sec,[data-rep]').forEach(el=>{const i=+(el.dataset.rep??el.dataset.i),n=+el.dataset.n||1,has=k=>k>=i&&k<i+n;el.classList.toggle('on',has(kk)&&!inCount);el.classList.toggle('queued',has(pendIdx)&&!(n>1&&has(kk)))});lpFollow()}
     drawTimeline(song,Math.max(0,p),sc);LY.draw(song);
     if(song.ready){const strips=$('#strips').children;
       song.tracks.forEach((tr,i)=>{let lv=0;if(T.playing&&tr.an){tr.an.getFloatTimeDomainData(mbuf);for(const v of mbuf){const a=Math.abs(v);if(a>lv)lv=a}}
@@ -3023,6 +3029,9 @@ function lpStill(song,m,w,h,dpr,C,view){
       for(let x=Math.floor(a);x<b;x++){const i0=bin(m.T(x)),i1=Math.max(i0,Math.min(i0+400,bin(m.T(Math.min(b-.01,x+1)))));let v=0;for(let i=i0;i<=i1;i++)if(pk[i]>v)v=pk[i];const y=Math.max(1,v*(h-14));g.fillRect(x,h/2-y/2,1.05,y)}}}
   g.fillStyle=line;for(const q of m.runs.slice(1))g.fillRect(q.x0-.75,0,1.5,h);
   return c}
+/* With more tiles than fit, keep the one that's playing in view. */
+function lpFollow(){const b=$('#sections'),el=b.querySelector('.sec.on');if(!isLp()||arranging||!el||b.scrollHeight<=b.clientHeight+1)return;
+  const r=b.getBoundingClientRect(),q=el.getBoundingClientRect();if(q.top<r.top)b.scrollTop-=r.top-q.top;else if(q.bottom>r.bottom)b.scrollTop+=q.bottom-r.bottom}
 const lpCalm=matchMedia('(prefers-reduced-motion:reduce)');
 function lpDraw(song,p){
   const dpr=window.devicePixelRatio||1,w=tl.clientWidth,h=tl.clientHeight;if(!w)return;
@@ -3081,7 +3090,7 @@ $('#lpLoop').onclick=()=>{const s=songs[cur];if(!s||!s.sections.length)return;co
   T.loop=T.loop>=0?-1:w>=0?w:k;if(T.playing&&T.pending&&T.pending.auto)cancelPending();renderSections()};
 let lpTiles=false;try{lpTiles=localStorage.getItem('cueline-tiles')==='1'}catch(e){}
 function lpShowTiles(){document.body.classList.toggle('tiles',lpTiles);$('#lpTiles').setAttribute('aria-pressed',lpTiles)}lpShowTiles();
-$('#lpTiles').onclick=()=>{lpTiles=!lpTiles;try{localStorage.setItem('cueline-tiles',lpTiles?'1':'0')}catch(e){}lpShowTiles()};
+$('#lpTiles').onclick=()=>{lpTiles=!lpTiles;try{localStorage.setItem('cueline-tiles',lpTiles?'1':'0')}catch(e){}lpShowTiles();lpFollow()};
 $('#lpEdit').onclick=()=>{if(locked()){status('Turn off Sunday mode first to edit the song.');return}$('#editBtn').click()};
 /* Faders: up to six across, the same height for every song. More than fit scroll down; a short song keeps them short. Click and cues come first.
    Tapping a name opens its pan and output. */
