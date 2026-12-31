@@ -835,14 +835,13 @@
 
   /* ---------- Settings: server address (for testing before it's published) ---------- */
   function settingsSection() {
-    const list = $('#midiDlg .vd-list'); if (!list) return;
+    const list = $('#setList [data-g=general]'); if (!list) return;
     const m = load(K.cfg) || {};
-    const sec = el(`<details class="sgrp" id="tmSet"><summary class="sethead">Team server <span class="note">For testing</span></summary><div class="sbody">
-      <div style="display:grid;gap:8px">
-      <p class="note" style="margin:0">The address normally comes with the app; fill these in only to test another team server.</p>
+    const sec = el(`<section class="sgrp" id="tmSet"><h4 class="sethead">Team server <span class="note">For testing</span></h4><div class="sbody">
+      <p class="note">The address normally comes with the app; fill these in only to test another team server.</p>
       <label class="range" style="margin:0">Supabase project URL<input type="url" id="tmSetUrl" placeholder="https://xxxx.supabase.co" value="${esc(m.url || '')}" spellcheck="false"></label>
       <label class="range" style="margin:0">Publishable (anon) key<input type="text" id="tmSetKey" placeholder="sb_publishable_…" value="${esc(m.key || '')}" spellcheck="false" autocomplete="off"></label>
-      <div class="offrow"><button class="btn" id="tmSetSave">Save</button><button class="btn" id="tmSetClear">Use the built-in server</button><span class="note" id="tmSetMsg"></span></div></div></div></details>`);
+      <div class="offrow"><button class="btn" id="tmSetSave">Save</button><button class="btn" id="tmSetClear">Use the built-in server</button><span class="note" id="tmSetMsg"></span></div></div></section>`);
     list.append(sec); // last in Settings: nobody needs it day to day
     $('#tmSetSave').onclick = () => {
       const url = $('#tmSetUrl').value.trim(), key = $('#tmSetKey').value.trim();

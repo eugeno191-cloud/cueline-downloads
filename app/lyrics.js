@@ -1,4 +1,4 @@
-/* Lyrics that follow the track (desktop app only, off until it's turned on in Settings > ProPresenter).
+/* Lyrics that follow the track (desktop app only, off until it's turned on in Settings > Other apps).
    ProPresenter keeps the words and shows them. This works out which slide belongs to the moment the band is at and asks
    ProPresenter to show it. Nothing here touches the sound: if ProPresenter is slow or gone, the music carries on.
 
@@ -80,9 +80,7 @@ function start(app) {
   const css = document.createElement('style');
   css.textContent = `#lyChip{display:inline-flex;align-items:center;gap:7px}#lyChip i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 #lyChip[data-st=on] i{background:#34d399}#lyChip[data-st=held] i,#lyChip[data-st=nomatch] i{background:#f59e0b}#lyChip[data-st=lost] i{background:var(--danger)}
-@media (max-width:1480px){#lyChip[data-st=on] .lyw{display:none}}@media (min-width:1101px) and (max-width:1360px){#lyChip{gap:5px;padding:6px}#lyChip .lyw{display:none}.bar:has(#lyChip:not([hidden])) #cQuant{font-size:0}#qLbl{font-size:12.5px}}
-@media (min-width:1101px) and (max-width:1310px){.bar:has(#lyChip:not([hidden])) .fadegrp select{display:none}}
-@media (min-width:1101px) and (max-width:1190px){.bar:has(#lyChip:not([hidden])),.bar:has(#lyChip:not([hidden])) .barmain{flex-wrap:wrap!important}}
+@media (max-width:1480px){#lyChip[data-st=on] .lyw{display:none}}
 .stage .tlwrap:has(#lyRow:not([hidden])){min-height:88px}
 canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
 .lytap{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--accent);border-radius:12px;padding:8px 12px;background:var(--panel2);font-size:14px}.lytap p{margin:0;flex:1 1 260px}
@@ -98,7 +96,7 @@ canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
   const tapBar = el('<div class="lytap" hidden><p id="lyTapT" role="status"></p><button class="btn primary" id="lyTapN">Next slide</button><button class="btn" id="lyTapD">Done</button></div>');
   $('.tlwrap').after(tapBar);
   const edit = el('<button class="btn edonly" id="lyEdit" hidden>Match the lyrics…</button>'); $('#songEdit').after(edit);
-  $('#sgLights').after(el(`<details class="sgrp" id="sgPP"><summary class="sethead">ProPresenter <span class="note" id="ppSum">Off</span></summary><div class="sbody">
+  $('#sgLights').before(el(`<section class="sgrp" id="sgPP"><h4 class="sethead">ProPresenter <span class="note" id="ppSum">Off</span></h4><div class="sbody">
     <label class="chk"><input type="checkbox" id="ppOn"> Lyrics follow the track (Cue Trax changes the slides in ProPresenter)</label>
     <label class="chk"><input type="checkbox" id="ppAway"> ProPresenter is on another computer</label>
     <div class="row2"><label class="range" id="ppHostBox">Computer address<input type="text" id="ppHost" placeholder="e.g. 192.168.1.20" autocomplete="off" spellcheck="false"></label>
@@ -106,7 +104,8 @@ canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
     <p class="note">In ProPresenter 7, open Settings, choose Network and turn on Enable Network. The address and port are shown there. If the two apps are on different computers, both need to be on the same network.</p>
     <label class="range">Change slides<select id="ppLead"><option value="0">Right on the beat</option><option value="1">1 beat early</option><option value="2">2 beats early</option><option value="4">4 beats early</option></select></label>
     <label class="range">Parts without words<select id="ppKeep"><option value="">Clear the words</option><option value="1">Leave the last slide up</option></select></label>
-    </div></details>`));
+    </div></section>`));
+  $('#setNav [data-g=apps] small').textContent = 'Lyrics and lights';
   const dlg = el(`<dialog class="vd wide" id="lyDlg" aria-labelledby="lyH"><div class="vd-in">
     <div class="vd-head"><h3 id="lyH">Match the lyrics</h3><p class="note">Cue Trax pairs parts that have the same name. Fix only the ones it gets wrong. It remembers them for this song.</p></div>
     <div class="vd-list"><label class="range" style="margin:8px 0">Song in ProPresenter<select id="lySong"></select></label><div id="lyRows"></div><p class="note" id="lyNote" style="margin:8px 0"></p></div>
@@ -272,7 +271,7 @@ canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
       const opts = [...(q.lost ? [['?', 'Choose…']] : []), ['', 'No words'], ...d.groups.map((g, i) => [String(i), g.name || `Group ${i + 1}`]), ['*', 'Leave the screen alone']];
       const note = q.lost ? 'Not found in ProPresenter. The screen is left alone.' : q.g === null ? 'The screen stays as it is' : q.g < 0 ? (cfg.keep ? 'The last slide stays up' : 'The words are cleared') : q.si.map((i) => d.groups[q.g].slides[i].text.trim().split(/[\r\n]+/)[0] || '(blank)').join(' / ');
       return `<div class="lym${q.lost ? ' bad' : ''}" style="--sc:var(--sec-${app.secKey(x.name)})"><b>${esc(x.name)}</b><select data-id="${esc(x.id)}" aria-label="Slides for ${esc(x.name)}">${opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><p>${esc(note)}</p></div>`; }).join('');
-    $('#lyNote').textContent = !ok ? 'ProPresenter isn’t connected. Check Settings → ProPresenter.' : pp.uuid && !d ? 'This song wasn’t found in ProPresenter any more. Choose it again.'
+    $('#lyNote').textContent = !ok ? 'ProPresenter isn’t connected. Check Settings → Other apps.' : pp.uuid && !d ? 'This song wasn’t found in ProPresenter any more. Choose it again.'
       : !pl ? '' : !s.sections.length ? 'This song has no sections yet. Add markers first, then come back.' : 'Slides are spread evenly across each part. If the words come at a different moment, use Tap along once.';
     $('#lyTap').disabled = !pl || !s.ready || !Object.values(pl).some((q) => q.at.length > 1); $('#lyEven').hidden = !(pp.cues && Object.keys(pp.cues).length);
   }

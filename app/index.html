@@ -425,25 +425,59 @@ dialog.vd.wide{width:min(760px,calc(100vw - 32px))}
 .vchelp summary{cursor:pointer;font-size:14px;font-weight:600}.vchelp ul{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:13.5px}
 .welcome{margin:12px 0;padding-left:22px;display:grid;gap:12px;font-size:15px;line-height:1.5}
 .sethead{font-size:16px!important;margin:8px 0 0!important;padding-top:10px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}.sethead:first-child{border-top:0;padding-top:0;margin-top:0!important}
-.midi > #voiceOpen{justify-self:start}
-/* Settings: one row per topic; tap a row to open it (one open at a time) */
-#setList{gap:0;padding-block:4px 10px}
-.sgrp{border-top:1px solid var(--line)}.sgrp:first-child{border-top:0}
-.sgrp>summary.sethead{list-style:none;cursor:pointer;border-top:0!important;margin:0!important;padding:14px 2px!important;align-items:center;user-select:none}
-.sgrp>summary.sethead::-webkit-details-marker{display:none}
-.sgrp>summary.sethead .note{margin-left:auto;font-size:12px;font-weight:500;font-family:var(--f-body,inherit);letter-spacing:0;text-align:right}
-.sgrp>summary.sethead::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);transition:transform .15s;flex:none;margin-left:4px}
-.sgrp[open]>summary.sethead::after{transform:rotate(-135deg) translate(-2px,-1px)}
-.sgrp>summary.sethead:hover{color:var(--accent)}
-.sbody{display:grid;gap:10px;padding:0 2px 16px}
-.sbody > #voiceOpen{justify-self:start}
+/* Settings: four groups, and every section of the chosen group. Narrow windows and phones have the groups as tabs on top;
+   from 680px wide they are a column on the left. Inside a section, each setting is a row with its control on the right. */
+#midiDlg{container-type:inline-size}
+body:not(.ph) #midiDlg{width:min(1080px,calc(100vw - 32px));height:min(700px,calc(100vh - 48px));height:min(700px,calc(100dvh - 48px));max-height:none;border-radius:20px;overflow:hidden}
+#midiDlg .vd-in{--side:color-mix(in srgb,var(--bg) 60%,var(--panel));height:100%;max-height:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
+#midiDlg .vd-head{border:0;padding:14px 18px 10px;background:var(--side)}
+.setbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 8px;background:var(--side)}
+.setbar b{display:none;font:700 22px var(--f-display);letter-spacing:-.01em}.setbar .btn{padding:8px 16px}
+.setnav{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 10px 10px;background:var(--side)}
+.setnav button{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:58px;padding:8px 4px;border:0;border-radius:12px;background:transparent;color:var(--fg);text-align:center}
+.setnav button:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.setnav button[aria-current]{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.setnav svg{flex:none;width:21px;height:21px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.setnav [aria-current] svg{stroke:var(--accent)}
+.setnav span{min-width:0}.setnav b{display:block;font:600 12px/1.2 var(--f-display)}.setnav i{display:none;font-style:normal}.setnav small{display:none;margin-top:3px;font-size:12.5px;color:var(--muted)}
+#setList{grid-column:1/-1;display:block;padding:14px 16px 24px}
+.sgrp+.sgrp{margin-top:22px}
+.sgrp>.sethead{margin:0!important;padding:0 2px 8px;border:0;font:600 16px var(--f-display)}
+.sgrp>.sethead .note{margin:0 0 0 auto;min-width:0;font:500 12.5px var(--f-body);letter-spacing:0;text-align:right}
+.sbody{border-radius:14px;padding:4px 16px;background:color-mix(in srgb,var(--panel2) 55%,var(--panel))}
+#setList :is(.sbody,#mdBody)>*{box-sizing:border-box;margin:0;padding:13px 0}
+#setList :is(.sbody,#mdBody)>:not([hidden])~*{border-top:1px solid var(--line)}
+#setList :is(.sbody,#mdBody)>.note{padding-right:min(140px,12%);font-size:13.5px;line-height:1.5}
+#setList :is(.sbody,#mdBody)>:not([hidden],.note)+.note{padding-top:0;border-top:0} /* a note belongs to the row above it */
+#setList .sbody>:is([hidden],:empty:not(input)){display:none}
+#setList #mdBody{padding:0}
+#setList :is(.sbody,#mdBody)>:is(.vcmeter,.mdmap){margin:0 0 13px;padding:0;border:0}#setList #mdMap{border:1px solid var(--line)}
+#setList .sbody>.routes{border-width:1px 0 0;border-radius:0}.routes>.note{padding:0 0 6px!important;background:none!important}.sbody .rrow{padding-inline:0}.routes>.note+.rrow{border-top:0}
+#setList .prpair{border-radius:0;background:none}#setList .pdc{background:var(--panel)}
+#setList .range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:14px;font-size:14.5px!important;color:var(--fg)}
+#setList .range :is(select,input){box-sizing:border-box;width:100%;min-height:38px;margin:0}
+#setList .row2{grid-template-columns:minmax(0,1fr)}#setList .row2 .range{margin:0}
+#setList .chk{flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:20px;font-size:14.5px;line-height:1.4;white-space:normal}
+#setList .chk>span{flex:1}
+#setList .chk input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:42px;height:25px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--muted) 45%,var(--panel));cursor:pointer;transition:background .15s}
+#setList .chk input::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s}
+#setList .chk input:checked{background:var(--accent)}#setList .chk input:checked::after{left:20px}
+@container (min-width:680px){
+  #midiDlg .vd-in{grid-template-columns:clamp(216px,28%,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #midiDlg .vd-head{padding:20px 22px 12px}
+  .setbar{padding:18px 18px 10px 30px;background:none}.setbar b{display:block}
+  .setnav{grid-column:1;display:flex;flex-direction:column;gap:6px;padding:4px 12px 16px;overflow:auto}
+  .setnav button{flex:none;flex-direction:row;gap:14px;padding:12px 14px;border-radius:14px;text-align:left}
+  .setnav b{font-size:16px}.setnav small{display:block}.setnav i{display:inline}
+  #setList{grid-column:2;padding:6px 30px 28px!important}
+}
+@media (max-height:500px){@container (min-width:680px){#midiDlg .vd-head,.setbar{padding-block:8px}.setnav button{min-height:46px;padding-block:6px}.setnav small{display:none}}}
 /* Phone remote (Settings) */
 .prpair{display:flex;gap:18px;align-items:center;padding:14px;border-radius:14px;background:var(--panel2)}
 .prpair p{margin:6px 0 0}.prqr{flex:none;width:172px;height:172px;border-radius:10px;overflow:hidden;background:#fff}.prqr svg{display:block;width:100%;height:100%;fill:#071a24}
 .praddr{margin-top:4px;font-weight:600;font-size:16px;user-select:text}.prcode{font:700 26px/1.3 var(--f-display);letter-spacing:.1em;user-select:text}
 .prrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.prrow:last-child{border-bottom:0}
 .tbtn.play.wait{animation:pwait 1s ease-in-out infinite}@keyframes pwait{50%{opacity:.45}}
-.setmode{justify-self:start}.setmode button{padding:7px 14px}
+.setmode{display:flex;gap:8px;border:0!important;background:none!important;border-radius:0!important}.setmode button{flex:0 1 auto;border:1px solid var(--line)!important;border-radius:10px;padding:10px 16px;font-size:13.5px}
 .rrowtop{align-items:center;font-size:13.5px}
 .routes{display:grid;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .routes > .note{padding:7px 10px;margin:0;background:var(--panel2)}
@@ -624,6 +658,16 @@ canvas#timeline{flex:1;height:auto!important;min-height:56px}
   .tbtn{width:38px;height:38px}.tbtn.play{width:50px;height:44px}.time{font-size:22px}
   .fadegrp select{display:none}
 }
+/* When the buttons showing right now don't fit (Sign in, lyrics, pedal, an update…), script adds these steps one by one. */
+@media (min-width:641px){
+  .barmain>*{flex:none}.readout{min-width:112px}
+  .bar.fit1 .bname,.bar.fit1 .mlbl,.bar.fit1 #lockLbl,.bar.fit1 .updbar .ul{display:none}
+  .bar.fit1 .chips .chip{padding:6px 9px;font-size:12.5px}.bar.fit1 .lockchip{padding:6px 9px}
+  .bar.fit2 .fadegrp select,.bar.fit2 .acct.in .al{display:none}.bar.fit2 .acct.in{padding:0 9px}.bar.fit2 #master{width:96px}
+  .bar.fit2 .barmain{gap:10px 8px}.bar.fit2 .chips{gap:4px}.bar.fit2 .chips .chip{padding:6px 7px;font-size:12px}
+  .bar.fit3 .jl,.bar.fit3 #lyChip .lyw{display:none}.bar.fit3 .barmain,.bar.fit3{gap:8px 6px!important}.bar.fit3 .barright{gap:4px}.bar.fit3 .chips .chip{padding:6px 5px}.bar.fit3 .acct:not(.in){padding:0 10px 0 7px;gap:4px}.bar.fit3 #master{width:76px}
+  .bar.fit4,.bar.fit4 .barmain,.bar.fit4 .barright{flex-wrap:wrap!important}.bar.fit4 .barright{flex:0 1 auto;justify-content:flex-end}
+}
 /* Very narrow windows can't fit it all: the bar wraps there rather than overlapping. */
 @media (min-width:641px) and (max-width:1100px){.bar,.barmain{flex-wrap:wrap!important}}
 /* Master volume: a thick filled bar instead of a thin slider. */
@@ -732,8 +776,6 @@ body.ph .vd-head{flex:none;padding:12px 16px 10px}body.ph .vd-head h3{font-size:
 body.ph .vd-foot{flex:none;padding:10px 16px}
 /* one column that can't be pushed wider than the screen by a long line */
 body.ph :is(.midi,.sbody,.ai,.ai section,.form,.libbox,.libbrowse,#tmBody,#tmGateBody){align-content:start;grid-template-columns:minmax(0,1fr)!important}
-body.ph .midi .chk{white-space:normal;align-items:flex-start;line-height:1.4}
-body.ph .sgrp>summary.sethead .note{min-width:0}
 body.ph .sdgrid{padding:12px 0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.ph .sdgrid label:has(#sdKey),body.ph .sdgrid label:has(.bpmrow),body.ph .sdgrid label:has(#sdPC){grid-column:1/-1}
 body.ph .sdgrid label{align-content:end}
@@ -876,7 +918,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
     <div class="chips">
       <button class="chip" id="cCount" aria-pressed="false">Count-in</button>
       <button class="chip" id="cGuide" aria-pressed="true">Guide cues</button>
-      <button class="chip" id="cQuant" aria-pressed="true">Jump: <span id="qLbl">End of section</span></button>
+      <button class="chip" id="cQuant" aria-pressed="true"><span class="jl" style="color:inherit;font-weight:inherit">Jump: </span><span id="qLbl">End of section</span></button>
     </div>
     </div>
     <div class="barright"><button class="acct" id="acctBtn" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span class="al">Sign in</span><i class="an" hidden></i></button><a class="updbar" id="updBar" hidden target="_blank" rel="noopener"></a><button class="themebtn pdchip" id="pdChip" hidden title="Foot pedal: lights up on each press. Tap for its settings." aria-label="Foot pedal" data-help="Foot pedal: lights up on each press"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.5 19.6 8.2a1.2 1.2 0 0 1 1.7.6l.5 1.3a1.2 1.2 0 0 1-.6 1.5L10 17.5zM2 19h20v2H2z"/></svg></button><button class="chip vcchip" id="vcChip" hidden title="Voice cues are listening. Tap for settings."><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="vcLbl">Listening</span></button><button class="chip lockchip" id="lockBtn" aria-pressed="false" data-help="Sunday mode: locks editing so nothing gets changed by accident"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4zm2 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span id="lockLbl">Sunday mode</span></button><button class="themebtn" id="helpBtn" title="What does everything do?" aria-label="Help" data-help="Help: shows what each control does">?</button><button class="themebtn" id="midiOpen" title="Settings: audio routing, guide voice and MIDI" aria-label="Settings" data-help="Settings: audio routing, test tones, guide voice, MIDI and the Sunday mode PIN"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><span style="position:relative"><button class="themebtn" id="cTheme" title="Colour theme" aria-label="Colour theme" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
@@ -1029,8 +1071,16 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
 <dialog class="vd" id="midiDlg" aria-labelledby="mdTitle">
   <div class="vd-in">
     <div class="vd-head"><h3 id="mdTitle">Settings</h3></div>
+    <div class="setbar"><b id="setTitle" aria-live="polite"></b><button class="btn" id="mdClose">Close</button></div>
+    <nav class="setnav" id="setNav" aria-label="Settings groups">
+      <button type="button" data-g="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span><b>Sound</b><small>Speakers, in-ears and the guide</small></span></button>
+      <button type="button" data-g="hands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 19 8l2 4-10 5z"/><path d="M3 20h18"/></svg><span><b>Hands-free<i> control</i></b><small>Pedal, voice and MIDI</small></span></button>
+      <button type="button" data-g="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M7 8.5h10M9 12h6"/></svg><span><b>Other apps</b><small>Lights</small></span></button>
+      <button type="button" data-g="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span><b>General</b><small>Sunday mode, saves and devices</small></span></button>
+    </nav>
     <div class="vd-list midi" id="setList">
-      <details class="sgrp" id="sgAudio"><summary class="sethead">Audio output <span class="note" id="sgAudioSum"></span></summary><div class="sbody">
+      <div class="setpane" data-g="sound" hidden>
+      <section class="sgrp" id="sgAudio"><h4 class="sethead">Audio output <span class="note" id="sgAudioSum"></span></h4><div class="sbody">
       <label class="range" style="margin:0">Audio device<select id="setDev"><option value="">System default</option></select></label>
       <span class="seg setmode" id="setMode" role="group" aria-label="Output mode"><button data-m="stereo">Stereo</button><button data-m="split">Split L/R</button><button data-m="multi">Multi-output</button></span>
       <p class="note" id="setModeNote"></p>
@@ -1038,61 +1088,21 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       <div class="row2" id="setMulti" hidden><label class="range">IEM outputs<select id="setIem"></select></label><label class="range">Main outputs<select id="setMain"></select></label></div>
       <div class="offrow"><button class="btn" id="testIem">Test IEM</button><button class="btn" id="testMain">Test Main</button><span class="note" id="testMsg"></span></div>
       <div class="routes" id="setRoutes"></div>
-      </div></details>
-      <details class="sgrp" id="sgSunday"><summary class="sethead">Sunday mode <span class="note" id="sgSundaySum"></span></summary><div class="sbody">
-      <p class="note">Hides editing and deleting during the service. Playing, sections, pads, faders, key, tempo and adding songs still work.</p>
-      <label class="range" style="margin:0">PIN to turn it off (optional)<input type="password" id="setPin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="No PIN"></label>
-      </div></details>
-      <details class="sgrp" id="sgGuide"><summary class="sethead">Guide voice <span class="note" id="sgGuideSum"></span></summary><div class="sbody">
+      </div></section>
+      <section class="sgrp" id="sgGuide"><h4 class="sethead">Guide voice <span class="note" id="sgGuideSum"></span></h4><div class="sbody">
       <div class="offrow"><label class="range" style="flex:1;margin:0">Voice<select id="voiceSel"><option value="female">Female</option><option value="male">Male</option><option value="custom">Your recordings</option></select></label></div>
-      <button class="btn" id="voiceOpen">Record or load your own voice</button>
-      </div></details>
-      <details class="sgrp" id="sgVoice"><summary class="sethead">Voice cues <span class="note" id="vcSum">Off</span></summary><div class="sbody">
-      <p class="note">The leader says “Trax, chorus” or “Trax, next song”. Speech stays on this computer.</p>
-      <div class="offrow" style="align-items:center"><button class="btn primary" id="vcOn">Turn on voice cues</button><label class="chk" style="margin:0"><input type="checkbox" id="vcWake" checked> Leader says “Trax” first</label></div>
-      <label class="range" style="margin:0">Microphone<select id="vcDev"><option value="">Default microphone</option></select></label>
-      <div class="vcmeter" aria-hidden="true"><i id="vcLevel"></i></div>
-      <p class="note" style="margin:0">Heard: <b id="vcHeard">–</b></p>
-      <details class="vchelp"><summary>What the leader can say</summary><ul>
-        <li><b>“Trax, chorus”</b>: any section name (intro, verse, verse two, chorus, bridge, tag, outro…). Goes there the way Jump is set, normally when the current section ends.</li>
-        <li><b>“Trax, again”</b> or <b>“repeat”</b>: plays this section once more. <b>“Trax, loop”</b>: keeps looping it until you say it again.</li>
-        <li><b>“Trax, next section”</b>, <b>“Trax, end”</b> (goes to the last section), <b>“Trax, cancel”</b> (cancels a jump that's waiting).</li>
-        <li><b>“Trax, next song”</b> or <b>“previous song”</b>: switches straight away.</li>
-        <li><b>“Trax, play”</b>, <b>“pause”</b>, <b>“stop”</b>, <b>“fade out”</b>, <b>“pad on”</b>, <b>“pad off”</b>.</li>
-      </ul><p class="note">A talkback mic for the leader works best. The computer's own mic is fine for rehearsals, but loud music can hide the cues.</p></details>
-      </div></details>
-      <details class="sgrp" id="sgPedal"><summary class="sethead">Foot pedal <span class="note" id="pdSum">Not set</span></summary><div class="sbody">
+      <div class="offrow"><button class="btn" id="voiceOpen">Record or load your own voice</button></div>
+      </div></section>
+      </div>
+      <div class="setpane" data-g="hands" hidden>
+      <section class="sgrp" id="sgPedal"><h4 class="sethead">Foot pedal <span class="note" id="pdSum">Not set</span></h4><div class="sbody">
       <p class="note">For Bluetooth page-turners and MIDI pedals. Pair a Bluetooth pedal in this device's Bluetooth settings first.</p>
       <div class="pdcards" id="pdCards"></div>
       <div id="pdAddRow"><button class="btn" id="pdAdd">+ Add a pedal</button></div>
       <div class="pdlisten" id="pdListen" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.5 19.6 8.2a1.2 1.2 0 0 1 1.7.6l.5 1.3a1.2 1.2 0 0 1-.6 1.5L10 17.5zM2 19h20v2H2z"/></svg><b>Press the pedal now</b><span class="note" id="pdMsg" aria-live="polite"></span><div class="offrow"><button class="btn" id="pdMidi">It's a MIDI pedal</button><button class="btn" id="pdCancel">Cancel</button></div></div>
       <label class="chk"><input type="checkbox" id="pdWait"> <span>Never cut a song off: during a song, “Next song” lines it up to play when this one ends. Press again to cancel.</span></label>
-      </div></details>
-      <details class="sgrp" id="sgMidi"><summary class="sethead">MIDI <span class="note" id="midiSum">Off</span></summary><div class="sbody">
-      <p class="note" id="mdNo" hidden>MIDI isn't available here. Use the desktop app, or Chrome or Edge.</p>
-      <div class="offrow" id="mdOnRow"><button class="btn primary" id="mdOn">Turn on MIDI</button><span class="note" id="mdState"></span></div>
-      <div id="mdBody" hidden>
-        <h4 class="sub">Control from a pedal or keyboard</h4>
-        <label class="range">Listen to<select id="mdIn"></select></label>
-        <p class="note mdlast">Last message: <b id="mdLast">–</b></p>
-        <div class="mdmap" id="mdMap"></div>
-        <h4 class="sub">Send to other gear</h4>
-        <div class="row2"><label class="range">Send to<select id="mdOut"></select></label><label class="range">Channel<select id="mdCh"></select></label></div>
-        <label class="chk"><input type="checkbox" id="mdClock"> Send MIDI clock, start and stop (follows the song's tempo)</label>
-        <p class="note" style="margin-top:6px">To change a keyboard sound or lighting scene when a song loads, set its MIDI program in Song details.</p>
-      </div>
-      </div></details>
-      <details class="sgrp" id="sgLights"><summary class="sethead">Cue Lights <span class="note" id="klSum">Off</span></summary><div class="sbody">
-      <label class="chk"><input type="checkbox" id="klOn"> Lights follow the band (send songs, sections and playback to Cue Lights)</label>
-      <p class="note" id="klNote">Cue Lights runs your lights. With this on, it gets each song's sections and tempo and changes the lights with the band.</p>
-      <label class="chk"><input type="checkbox" id="klAway"> Cue Lights is on another computer</label>
-      <div class="row2" id="klAwayBox" hidden>
-        <label class="range">Computer address<input type="text" id="klHost" placeholder="e.g. 192.168.1.20" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
-        <label class="range">Code<input type="text" id="klCode" placeholder="4 digits" inputmode="numeric" maxlength="8" autocomplete="off"></label>
-      </div>
-      <p class="note" id="klAwayNote" hidden>In Cue Lights, open Song Shows and turn on "Worship Trax is on another computer". It shows the address and code to type here. Both computers need to be on the same network.</p>
-      </div></details>
-      <details class="sgrp" id="sgRemote" hidden><summary class="sethead">Phone remote <span class="note" id="prSum">Off</span></summary><div class="sbody">
+      </div></section>
+      <section class="sgrp" id="sgRemote" hidden><h4 class="sethead">Phone remote <span class="note" id="prSum">Off</span></h4><div class="sbody">
       <label class="chk"><input type="checkbox" id="prOn"> Control Cue Trax from a phone on the same Wi-Fi</label>
       <p class="note" id="prErr" role="alert" hidden></p>
       <div class="prpair" id="prPair" hidden>
@@ -1105,23 +1115,70 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       </div>
       <div id="prPhones" hidden><b>Paired phones</b><div id="prList"></div>
         <div class="prrow"><span class="note">A new code removes every phone.</span><button class="btn mini" id="prNew">Make a new code</button></div></div>
-      </div></details>
-      <details class="sgrp" id="sgInstall"><summary class="sethead">Phones and tablets <span class="note">Add to Home Screen</span></summary><div class="sbody">
-      <p class="note">Put Cue Trax on an iPhone, iPad or Android Home Screen. It opens full screen like any other app, and there’s no app store.</p>
-      <div class="offrow"><button class="btn" id="inOpen">Show me how</button></div>
-      </div></details>
-      <details class="sgrp" id="sgSaves"><summary class="sethead">Arrangement saves <span class="note" id="sgSavesSum"></span></summary><div class="sbody">
+      </div></section>
+      <section class="sgrp" id="sgVoice"><h4 class="sethead">Voice cues <span class="note" id="vcSum">Off</span></h4><div class="sbody">
+      <p class="note">The leader says “Trax, chorus” or “Trax, next song”. Speech stays on this computer.</p>
+      <div class="offrow" style="align-items:center"><button class="btn primary" id="vcOn">Turn on voice cues</button></div>
+      <label class="chk"><input type="checkbox" id="vcWake" checked> Leader says “Trax” first</label>
+      <label class="range" style="margin:0">Microphone<select id="vcDev"><option value="">Default microphone</option></select></label>
+      <div class="vcmeter" aria-hidden="true"><i id="vcLevel"></i></div>
+      <p class="note" style="margin:0">Heard: <b id="vcHeard">–</b></p>
+      <details class="vchelp"><summary>What the leader can say</summary><ul>
+        <li><b>“Trax, chorus”</b>: any section name (intro, verse, verse two, chorus, bridge, tag, outro…). Goes there the way Jump is set, normally when the current section ends.</li>
+        <li><b>“Trax, again”</b> or <b>“repeat”</b>: plays this section once more. <b>“Trax, loop”</b>: keeps looping it until you say it again.</li>
+        <li><b>“Trax, next section”</b>, <b>“Trax, end”</b> (goes to the last section), <b>“Trax, cancel”</b> (cancels a jump that's waiting).</li>
+        <li><b>“Trax, next song”</b> or <b>“previous song”</b>: switches straight away.</li>
+        <li><b>“Trax, play”</b>, <b>“pause”</b>, <b>“stop”</b>, <b>“fade out”</b>, <b>“pad on”</b>, <b>“pad off”</b>.</li>
+      </ul><p class="note">A talkback mic for the leader works best. The computer's own mic is fine for rehearsals, but loud music can hide the cues.</p></details>
+      </div></section>
+      <section class="sgrp" id="sgMidi"><h4 class="sethead">MIDI <span class="note" id="midiSum">Off</span></h4><div class="sbody">
+      <p class="note" id="mdNo" hidden>MIDI isn't available here. Use the desktop app, or Chrome or Edge.</p>
+      <div class="offrow" id="mdOnRow"><button class="btn primary" id="mdOn">Turn on MIDI</button><span class="note" id="mdState"></span></div>
+      <div id="mdBody" hidden>
+        <h4 class="sub">Control from a pedal or keyboard</h4>
+        <label class="range">Listen to<select id="mdIn"></select></label>
+        <p class="note mdlast">Last message: <b id="mdLast">–</b></p>
+        <div class="mdmap" id="mdMap"></div>
+        <h4 class="sub">Send to other gear</h4>
+        <div class="row2"><label class="range">Send to<select id="mdOut"></select></label><label class="range">Channel<select id="mdCh"></select></label></div>
+        <label class="chk"><input type="checkbox" id="mdClock"> Send MIDI clock, start and stop (follows the song's tempo)</label>
+        <p class="note" style="margin-top:6px">To change a keyboard sound or lighting scene when a song loads, set its MIDI program in Song details.</p>
+      </div>
+      </div></section>
+      </div>
+      <div class="setpane" data-g="apps" hidden>
+      <section class="sgrp" id="sgLights"><h4 class="sethead">Cue Lights <span class="note" id="klSum">Off</span></h4><div class="sbody">
+      <label class="chk"><input type="checkbox" id="klOn"> Lights follow the band (send songs, sections and playback to Cue Lights)</label>
+      <p class="note" id="klNote">Cue Lights runs your lights. With this on, it gets each song's sections and tempo and changes the lights with the band.</p>
+      <label class="chk"><input type="checkbox" id="klAway"> Cue Lights is on another computer</label>
+      <div class="row2" id="klAwayBox" hidden>
+        <label class="range">Computer address<input type="text" id="klHost" placeholder="e.g. 192.168.1.20" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+        <label class="range">Code<input type="text" id="klCode" placeholder="4 digits" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      </div>
+      <p class="note" id="klAwayNote" hidden>In Cue Lights, open Song Shows and turn on "Worship Trax is on another computer". It shows the address and code to type here. Both computers need to be on the same network.</p>
+      </div></section>
+      </div>
+      <div class="setpane" data-g="general" hidden>
+      <section class="sgrp" id="sgSunday"><h4 class="sethead">Sunday mode <span class="note" id="sgSundaySum"></span></h4><div class="sbody">
+      <p class="note">Hides editing and deleting during the service. Playing, sections, pads, faders, key, tempo and adding songs still work.</p>
+      <label class="range" style="margin:0">PIN to turn it off (optional)<input type="password" id="setPin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="No PIN"></label>
+      </div></section>
+      <section class="sgrp" id="sgSaves"><h4 class="sethead">Arrangement saves <span class="note" id="sgSavesSum"></span></h4><div class="sbody">
       <p class="note">Your saved markers and arrangements stay on this computer. Files from other computers never replace them.</p>
       <label class="chk"><input type="checkbox" id="arMain"> This is the main computer (the one that owns the shared track library)</label>
       <p class="note" id="arMainNote"></p>
       <div class="offrow" id="arFolderRow" hidden><button class="btn" id="arFolder">Choose the library folder…</button><button class="btn" id="arFolderOff" hidden>Stop updating it</button><span class="note" id="arFolderMsg"></span></div>
-      </div></details>
-      <details class="sgrp" id="sgAi"><summary class="sethead">AI setlist helper <span class="note" id="sgAiSum"></span></summary><div class="sbody">
+      </div></section>
+      <section class="sgrp" id="sgInstall"><h4 class="sethead">Phones and tablets <span class="note">Add to Home Screen</span></h4><div class="sbody">
+      <p class="note">Put Cue Trax on an iPhone, iPad or Android Home Screen. It opens full screen like any other app, and there’s no app store.</p>
+      <div class="offrow"><button class="btn" id="inOpen">Show me how</button></div>
+      </div></section>
+      <section class="sgrp" id="sgAi"><h4 class="sethead">AI setlist helper <span class="note" id="sgAiSum"></span></h4><div class="sbody">
       <p class="note">Optional. Quick ideas work without a key. The full AI chat needs a Claude API key (a few cents a message). It stays on this computer.</p>
       <label class="range" style="margin:0">Claude API key<input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
-      </div></details>
+      </div></section>
+      </div>
     </div>
-    <div class="vd-foot"><span></span><button class="btn" id="mdClose">Close</button></div>
   </div>
 </dialog>
 <dialog class="vd" id="voiceDlg" aria-labelledby="vdTitle">
@@ -3420,7 +3477,7 @@ $('#aiSend').onclick=aiSend;$('#aiText').addEventListener('keydown',e=>{if(e.key
 $('#aiClear').onclick=()=>{AI.msgs=[];AI.pending=[];$('#aiLog').innerHTML='';renderAI()};
 $('#aiOpen').onclick=()=>{renderAI();try{$('#aiDlg').showModal()}catch(e){$('#aiDlg').setAttribute('open','')}};
 $('#aiClose').onclick=()=>{try{$('#aiDlg').close()}catch(e){$('#aiDlg').removeAttribute('open')}};
-$('#aiToSettings').onclick=()=>{$('#aiClose').click();$('#midiOpen').click();setTimeout(()=>$('#aiKey').focus(),100)};
+$('#aiToSettings').onclick=()=>{$('#aiClose').click();$('#midiOpen').click();setGo('sgAi');setTimeout(()=>$('#aiKey').focus(),100)};
 
 /* ---------- voice cues: the leader says "Trax, chorus", recognised offline on this computer ---------- */
 const VC={cfg:{on:false,dev:'',wake:true},model:null,rec:null,stream:null,actx:null,proc:null,starting:false,lvl:0,flash:0};
@@ -3654,8 +3711,8 @@ $('#pdCards').addEventListener('click',e=>{const b=e.target.closest('[data-del]'
 $('#pdAdd').onclick=()=>pedLearn(true);$('#pdCancel').onclick=()=>pedLearn(false);
 $('#pdMidi').onclick=async()=>{const ok=await midiEnable();if(!PED.learn)return;$('#pdMidi').hidden=ok;$('#pdMsg').textContent=ok?(MIDI.access.inputs.size?'MIDI is on. Waiting for a press…':'MIDI is on, but no MIDI device is connected.'):'MIDI permission was refused.'};
 $('#pdWait').onchange=e=>{PED.wait=e.target.checked;pedSave()};
-$('#midiDlg').addEventListener('close',()=>pedLearn(false));$('#sgPedal').addEventListener('toggle',()=>{if(!$('#sgPedal').open)pedLearn(false)});
-$('#pdChip').onclick=()=>{$('#midiOpen').click();$('#sgPedal').open=true;$('#sgPedal').scrollIntoView({block:'nearest'})};
+$('#midiDlg').addEventListener('close',()=>pedLearn(false));$('#setList').addEventListener('group',e=>{if(e.detail!=='hands')pedLearn(false)});
+$('#pdChip').onclick=()=>{$('#midiOpen').click();setGo('sgPedal')};
 renderPedals();
 function midiMessage(e){
   if(!MIDI.learn&&pedalMidi(e))return;
@@ -3687,16 +3744,21 @@ function renderMidi(){
   $('#midiSum').textContent=!on?'Off':`${ins.length?ins.length+' input'+(ins.length>1?'s':''):'No devices'}${n?` · ${n} control${n>1?'s':''}`:''}${out?` · sending to ${out.name}`:''}`;
 }
 $('#mdCh').innerHTML=[...Array(16).keys()].map(i=>`<option value="${i}">${i+1}</option>`).join('');
-$('#midiOpen').onclick=()=>{ensureAudio();listOutputs();renderRouting();renderMidi();klRender();vcDevices();vcUI();setSums();try{$('#midiDlg').showModal()}catch(e){$('#midiDlg').setAttribute('open','')}};
-/* Settings rows show a one-word summary, and opening one row closes the others. */
+$('#midiOpen').onclick=()=>{ensureAudio();listOutputs();renderRouting();renderMidi();klRender();vcDevices();vcUI();setSums();try{$('#midiDlg').showModal()}catch(e){$('#midiDlg').setAttribute('open','')}setGo();$('#setNav [aria-current]').focus({preventScroll:true})};
+/* Each section in Settings shows a one-word summary next to its name. */
 function setSums(){const o={stereo:'Stereo',split:'Split L/R',multi:'Multi-output'}[S.out]||'',d=$('#setDev'),dn=d&&d.value&&d.selectedOptions[0]?d.selectedOptions[0].textContent:'';
   $('#sgAudioSum').textContent=dn?`${o} · ${dn}`:o;
   $('#sgSundaySum').textContent=$('#setPin').value?'PIN set':'No PIN';
   const v=$('#voiceSel');$('#sgGuideSum').textContent=v.selectedOptions[0]?v.selectedOptions[0].textContent:'';
   $('#sgSavesSum').textContent=$('#arMain').checked?'Main computer':'This computer only';
   $('#sgAiSum').textContent=$('#aiKey').value.trim()?'Key added':'Optional'}
-$('#setList').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('sgrp')||!d.open)return;
-  for(const x of $('#setList').querySelectorAll('.sgrp[open]'))if(x!==d)x.open=false},true);
+/* Shows a group: by its name, by a section in it (which scrolls into view), or the one that was open last. */
+let setAt='sound';
+function setGo(to){const sec=to&&document.getElementById(to),g=sec?sec.closest('.setpane').dataset.g:to||setAt,l=$('#setList');setAt=g;
+  for(const p of l.querySelectorAll('.setpane'))p.hidden=p.dataset.g!==g;
+  for(const b of $('#setNav').children){if(b.dataset.g===g){b.setAttribute('aria-current','true');$('#setTitle').textContent=b.querySelector('b').textContent}else b.removeAttribute('aria-current')}
+  if(to)l.scrollTop=0;if(sec)sec.scrollIntoView({block:'nearest'});l.dispatchEvent(new CustomEvent('group',{detail:g}))}
+$('#setNav').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGo(b.dataset.g)};
 $('#setList').addEventListener('change',()=>setTimeout(setSums,0));$('#setList').addEventListener('click',()=>setTimeout(setSums,0));
 $('#mdClose').onclick=()=>{MIDI.learn=null;try{$('#midiDlg').close()}catch(e){$('#midiDlg').removeAttribute('open')}};
 $('#mdOn').onclick=()=>midiEnable();
@@ -3754,12 +3816,12 @@ if(PR){
     $('#prList').innerHTML=(i.phones||[]).map(p=>`<div class="prrow"><span>${esc(p.name)} <span class="note">${p.connected?'connected now':'paired '+new Date(p.added).toLocaleDateString()}</span></span><button class="btn mini" data-pr="${esc(p.id)}">Remove</button></div>`).join('')};
   const prSet=i=>{if(!i)return;const was=info&&info.on;info=i;prRender();if(i.on&&!was)prSend(true)};
   const prLoad=()=>PR.info().then(prSet).catch(()=>{});
-  $('#sgRemote').hidden=false;
+  $('#sgRemote').hidden=false;$('#setNav [data-g=hands] small').textContent='Pedal, phone, voice and MIDI';
   $('#prOn').onchange=e=>PR.set(e.target.checked).then(prSet);
   $('#prNew').onclick=()=>PR.newCode().then(prSet);
   $('#prList').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)PR.forget(b.dataset.pr).then(prSet)};
   // The network can change while Settings is open, so the address shown is refreshed.
-  $('#sgRemote').addEventListener('toggle',()=>{clearInterval(poll);if($('#sgRemote').open){prLoad();poll=setInterval(()=>{if($('#midiDlg').open)prLoad()},3000)}});
+  $('#setList').addEventListener('group',e=>{clearInterval(poll);if(e.detail==='hands'){prLoad();poll=setInterval(()=>{if($('#midiDlg').open)prLoad()},3000)}});
   PR.onChange(prLoad);
   PR.onCommand(c=>{try{prDo(c)}catch(e){console.error(e)}prSend(true)});
   setInterval(()=>prSend(false),150);
@@ -3842,7 +3904,7 @@ fetch(`https://raw.githubusercontent.com/${PUBLIC.repo}/main/library.json`,{cach
 const APP_VERSION=new URLSearchParams(location.search).get('v');
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false}return false};
 if(APP_VERSION&&location.protocol==='app:')setTimeout(()=>{fetch(`https://api.github.com/repos/${PUBLIC.repo}/releases/latest`).then(r=>r.ok?r.json():null).then(j=>{
-  const v=j&&String(j.tag_name||'').replace(/^v/,'');if(v&&/^\d+\.\d+\.\d+$/.test(v)&&newer(v,APP_VERSION)){const a=$('#updBar');a.href=PUBLIC.site;a.textContent=`Cue Trax ${v} is available · Download`;a.hidden=false}}).catch(()=>{})},4000);
+  const v=j&&String(j.tag_name||'').replace(/^v/,'');if(v&&/^\d+\.\d+\.\d+$/.test(v)&&newer(v,APP_VERSION)){const a=$('#updBar');a.href=PUBLIC.site;a.title=`Cue Trax ${v} is available`;a.innerHTML=`<span class="ul">Cue Trax ${v} is available · </span>Download`;a.hidden=false}}).catch(()=>{})},4000);
 /* Browse the shared library and add a song with one button. The desktop app reads the folder itself. Browsers
    can't read another site's files, so the web app goes through the library relay (relay/ in the source, a free
    Cloudflare Worker) when library.json names one; without it, the web app keeps the Open button. */
@@ -4055,6 +4117,14 @@ window.__traxPractice={$,esc,fmtLen,safeName,playing:()=>T.playing,
     await node.setUpdateInterval(2,t=>say(Math.max(0,Math.min(1,t/tempo/(n/sr)))));
     node.connect(oc.destination);const out=await oc.startRendering();return[0,1].map(c=>out.getChannelData(c).slice(skip))}};
 boot();
+
+/* ---------- Top bar: make room step by step, so nothing is ever drawn over something else ---------- */
+{const bar=$('.app>header'),main=$('.barmain'),steps=['fit1','fit2','fit3','fit4'];
+  const over=()=>main.scrollWidth>main.clientWidth+1||bar.scrollWidth>bar.clientWidth+1;
+  const fit=()=>{bar.classList.remove(...steps);if(document.body.classList.contains('ph'))return;for(const c of steps){if(!over())break;bar.classList.add(c)}};
+  let w=0;new ResizeObserver(()=>{if(bar.clientWidth!==w){w=bar.clientWidth;fit()}}).observe(bar);
+  const mo=new MutationObserver(fit);for(const el of [$('.chips'),$('.barright')])mo.observe(el,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+  if(document.fonts)document.fonts.ready.then(fit);fit()}
 
 /* ---------- Phones: move the top bar's pieces into the phone header, bottom bar and ⋯ sheet ---------- */
 {const PHQ=matchMedia('(max-width:640px),(max-height:500px) and (pointer:coarse)');let on=false;const spots=[];
