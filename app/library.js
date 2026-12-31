@@ -204,7 +204,8 @@ function createLibrary({ fetch, visit }) {
 
   // Downloads one song (song.link, when given, is the library's sharing link). Returns [{ name, path, data }] with the audio files (or the ZIP) in memory.
   // The page may show a song list saved earlier, so connect first if this is the first download since the app started.
-  async function download(song, onProgress) {
+  // onFile, when given, gets each file the moment it's here, so reading it doesn't have to wait for the others.
+  async function download(song, onProgress, onFile) {
     if (song && typeof song.link === 'string' && (!site || site.link !== song.link)) await connect(song.link);
     if (!site) { const e = new Error('List the library first'); e.code = 'state'; throw e; }
     if (!song || !SAFE_ID.test(song.id) || !SAFE_ID.test(song.driveId) || !['zip', 'folder', 'file'].includes(song.kind)
@@ -228,7 +229,9 @@ function createLibrary({ fetch, visit }) {
     return Promise.all(files.map(async (f) => {
       const url = `${site.origin}/_api/v2.0/drives/${f.driveId}/items/${f.id}/content`, parts = Math.min(most, Math.floor(f.size / PART));
       const data = (parts > 1 && await inParts(url, f.size, parts, count)) || await whole(url, count);
-      return { name: f.name, path: f.path, data };
+      const file = { name: f.name, path: f.path, data };
+      if (onFile) onFile(file);
+      return file;
     }));
   }
 

@@ -91,7 +91,7 @@ canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
   const chip = el('<button class="chip" id="lyChip" hidden><i></i><span>Lyrics<span class="lyw" style="color:inherit;font-weight:inherit">: </span><span class="lyw" id="lyState"></span></span></button>');
-  $('#cQuant').after(chip);
+  $('#cCount').after(chip);
   const row = el('<canvas id="lyRow" hidden aria-hidden="true"></canvas>'); $('.tlwrap').append(row);
   const tapBar = el('<div class="lytap" hidden><p id="lyTapT" role="status"></p><button class="btn primary" id="lyTapN">Next slide</button><button class="btn" id="lyTapD">Done</button></div>');
   $('.tlwrap').after(tapBar);
@@ -213,7 +213,7 @@ canvas#lyRow{width:100%;height:26px;flex:none;display:block;margin-top:4px}
     const pl = cfg.on ? plan(song) : null; row.hidden = !pl; if (!pl) return;
     const dpr = window.devicePixelRatio || 1, w = row.clientWidth, h = row.clientHeight; if (!w) return;
     if (row.width !== Math.round(w * dpr) || row.height !== Math.round(h * dpr)) { row.width = Math.round(w * dpr); row.height = Math.round(h * dpr); }
-    const g = row.getContext('2d'), C = app.colors(), { view, span } = tlLayout(song), X = (t) => (t - app.tlLeft()) / span * w, bd = bdur(song), st = steps(song), secs = sections(song);
+    const g = row.getContext('2d'), C = app.colors(), { view, span } = tlLayout(song), X = (t) => app.tlX ? app.tlX(song, t, w) : (t - app.tlLeft()) / span * w, bd = bdur(song), st = steps(song), secs = sections(song);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.font = '600 12px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const segs = view ? view.segs.map((x) => ({ id: st[x.k].id, name: x.name, k: x.k, a: x.a - into(secs, st[x.k]), from: x.a, to: x.a + x.len, len: x.len + into(secs, st[x.k]) })) : secs.map((x, i) => ({ id: x.id, name: x.name, k: st.findIndex((q) => q.i === i), i, a: x.start, from: x.start, to: x.end, len: x.end - x.start }));
     const live = T.playing && !held && ok && st[shown.k];
