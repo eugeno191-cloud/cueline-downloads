@@ -13,7 +13,7 @@ window.traxJoining=/^#join=/.test(location.hash); // the welcome window steps as
   window.traxJoinAddress=function(code){keep(code);var m=document.querySelector('link[rel=manifest]');if(code&&m)m.remove();
     history.replaceState(null,'',location.pathname+location.search+(code?'#join='+encodeURIComponent(code):''))};
   if(/^#join=/.test(location.hash)){document.querySelector('link[rel=manifest]').remove();return}
-  try{var f=JSON.parse(localStorage.getItem('cueline-team-follow')||'null');if(f&&f.code&&!f.stale&&!location.hash)window.traxJoinAddress(f.code)}catch(e){}
+  try{var f=JSON.parse(localStorage.getItem('cueline-team-follow')||'null');if(!f||f.stale){f=JSON.parse(localStorage.getItem('cueline-team-ask')||'null')}if(f&&(f.code||f.key)&&!location.hash)window.traxJoinAddress(f.code||'~'+f.key)}catch(e){}
 })();
 </script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -188,7 +188,7 @@ h2{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.1
 /* Shared | My setlists */
 .sltabs{display:flex;margin-bottom:8px}.sltabs button{padding:7px 8px;font-size:13px}
 .slown{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,var(--panel2));font-size:12.5px}
-.slown span{color:var(--muted);flex:1 1 120px}.slown .btn{padding:4px 10px;font-size:12.5px}
+#slAsk{margin:8px 0}.slown span{color:var(--muted);flex:1 1 120px}.slown .btn{padding:4px 10px;font-size:12.5px}
 .slnone{display:grid;gap:10px;justify-items:start;padding:14px 2px}.slnone p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
 .slempty :is(.slhead,.slmenu,.slname,.slown,.songs,.addlib,.setfoot){display:none!important}
 /* a team setlist song that isn't on this computer yet */
@@ -637,6 +637,12 @@ canvas#timeline{flex:1;height:auto!important;min-height:56px}
 @media (max-height:760px){.brand .logo{width:28px;height:28px}.tbtn{width:40px;height:40px}.tbtn.play{width:52px;height:46px}.time{font-size:22px}}
 
 /* ---------- Phones (body.ph, set from script): header, bottom transport and four tabs ---------- */
+.acct{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border-radius:10px;border:0;font-weight:700;font-size:13.5px;color:var(--accent-ink);background:linear-gradient(135deg,var(--accent),var(--accent-2));cursor:pointer;flex:none}
+.acct[hidden]{display:none}.acct svg{flex:none}.acct .al{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct.in{background:var(--panel2);color:var(--fg);border:1px solid var(--line);font-weight:600}
+.acct .an{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--danger,#f87171);color:#fff;font:700 11.5px/19px var(--f-body);text-align:center}.acct .an[hidden]{display:none}
+#phSheetBody #acctBtn{display:none}.phhead .acct{height:40px}.phhead .acct .al{max-width:84px}
+@media (min-width:641px) and (max-width:1240px){.acct.in{padding:0 9px}.acct.in .al{display:none}}
 .phhead,.phtrans,.phtabs,.phsheet,.phdim{display:none}
 body.ph{--phbot:calc(138px + env(safe-area-inset-bottom,0px))}
 /* phones scroll the page itself (the one-screen rule above locks html/body for iPad and desktop) */
@@ -873,7 +879,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
       <button class="chip" id="cQuant" aria-pressed="true">Jump: <span id="qLbl">End of section</span></button>
     </div>
     </div>
-    <div class="barright"><a class="updbar" id="updBar" hidden target="_blank" rel="noopener"></a><button class="themebtn pdchip" id="pdChip" hidden title="Foot pedal: lights up on each press. Tap for its settings." aria-label="Foot pedal" data-help="Foot pedal: lights up on each press"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.5 19.6 8.2a1.2 1.2 0 0 1 1.7.6l.5 1.3a1.2 1.2 0 0 1-.6 1.5L10 17.5zM2 19h20v2H2z"/></svg></button><button class="chip vcchip" id="vcChip" hidden title="Voice cues are listening. Tap for settings."><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="vcLbl">Listening</span></button><button class="chip lockchip" id="lockBtn" aria-pressed="false" data-help="Sunday mode: locks editing so nothing gets changed by accident"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4zm2 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span id="lockLbl">Sunday mode</span></button><button class="themebtn" id="helpBtn" title="What does everything do?" aria-label="Help" data-help="Help: shows what each control does">?</button><button class="themebtn" id="midiOpen" title="Settings: audio routing, guide voice and MIDI" aria-label="Settings" data-help="Settings: audio routing, test tones, guide voice, MIDI and the Sunday mode PIN"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><span style="position:relative"><button class="themebtn" id="cTheme" title="Colour theme" aria-label="Colour theme" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <div class="barright"><button class="acct" id="acctBtn" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span class="al">Sign in</span><i class="an" hidden></i></button><a class="updbar" id="updBar" hidden target="_blank" rel="noopener"></a><button class="themebtn pdchip" id="pdChip" hidden title="Foot pedal: lights up on each press. Tap for its settings." aria-label="Foot pedal" data-help="Foot pedal: lights up on each press"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.5 19.6 8.2a1.2 1.2 0 0 1 1.7.6l.5 1.3a1.2 1.2 0 0 1-.6 1.5L10 17.5zM2 19h20v2H2z"/></svg></button><button class="chip vcchip" id="vcChip" hidden title="Voice cues are listening. Tap for settings."><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="vcLbl">Listening</span></button><button class="chip lockchip" id="lockBtn" aria-pressed="false" data-help="Sunday mode: locks editing so nothing gets changed by accident"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4zm2 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg><span id="lockLbl">Sunday mode</span></button><button class="themebtn" id="helpBtn" title="What does everything do?" aria-label="Help" data-help="Help: shows what each control does">?</button><button class="themebtn" id="midiOpen" title="Settings: audio routing, guide voice and MIDI" aria-label="Settings" data-help="Settings: audio routing, test tones, guide voice, MIDI and the Sunday mode PIN"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><span style="position:relative"><button class="themebtn" id="cTheme" title="Colour theme" aria-label="Colour theme" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     <div class="thememenu" id="themeMenu" role="menu" hidden>
       <button role="menuitemradio" data-t="dark"><span class="dots"><i style="background:#071a24"></i><i style="background:#38bdf8"></i><i style="background:#a78bfa"></i></span><span>Ocean Glass<small>Dark · for the stage</small></span></button>
       <button role="menuitemradio" data-t="graphite"><span class="dots"><i style="background:#191c20"></i><i style="background:#2dd4bf"></i><i style="background:#60a5fa"></i></span><span>Graphite Teal<small>Dark · neutral</small></span></button>
@@ -889,6 +895,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
     <aside class="panel">
       <div class="slh2"><h2>Setlist</h2><button class="btn aibtn" id="aiOpen" title="Setlist helper: ideas for the order, or build a set from your library"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg><span>Helper</span></button></div>
       <div class="seg sltabs" id="slTabs" role="group" aria-label="Which setlists"><button data-sl="shared" aria-pressed="false">Shared</button><button data-sl="mine" aria-pressed="true">My setlists</button></div>
+      <div class="slown" id="slAsk" hidden role="status"><b>Requests</b><span></span><button class="btn primary" id="slAskGo">Review</button></div>
       <div class="slnone" id="slNone" hidden></div>
       <div class="slhead"><select id="slSel" aria-label="Choose a setlist"></select><button class="btn" id="slMenu" aria-expanded="false" title="New, rename or delete setlists">⋯</button><button class="btn primary addsong" id="openAdd" title="Add a song" aria-label="Add a song">+<span class="lbl"> Add song</span></button></div>
       <div class="slmenu" id="slMenuBox" hidden><button class="btn" id="slShare" hidden>Share with my team</button><button class="btn" id="slCopy" hidden>Copy to My setlists</button><button class="btn" id="slNew">New setlist</button><button class="btn" id="slRen">Rename</button><button class="btn danger" id="slDel">Delete setlist</button><button class="btn" id="slMp3">Practice MP3s for the band</button><button class="btn" id="slExport">Save setlist file</button><button class="btn" id="slImport">Open setlist file</button><input type="file" id="slFile" accept=".json,application/json" hidden></div>
@@ -941,7 +948,7 @@ body.ph .aemain>.aescroll{flex-basis:130px;min-height:130px}
   <section class="panel mixer"><div class="strips" id="strips"></div></section>
 </div>
 <!-- Phones: a short header, the transport along the bottom, four tabs, and a ⋯ sheet for the rest of the top bar -->
-<div class="phhead" id="phHead"><span class="phlogo" id="phLogo" aria-hidden="true"></span><div class="pht"><b id="phTitle">Cue Trax</b><span id="phSub"></span></div><button class="phib" id="phMore" aria-label="More: count-in, guide cues, jump, Sunday mode, settings, theme and help" aria-expanded="false">⋯</button></div>
+<div class="phhead" id="phHead"><span class="phlogo" id="phLogo" aria-hidden="true"></span><div class="pht"><b id="phTitle">Cue Trax</b><span id="phSub"></span></div><button class="acct" id="phAcct" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span class="al">Sign in</span><i class="an" hidden></i></button><button class="phib" id="phMore" aria-label="More: count-in, guide cues, jump, Sunday mode, settings, theme and help" aria-expanded="false">⋯</button></div>
 <div class="phtrans" id="phTrans"></div>
 <nav class="phtabs" id="phTabs" aria-label="Screens">
   <button data-t="play" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Play</button>
@@ -1340,10 +1347,12 @@ let noneHtml='';
 function renderNoShared(){const t=window.traxTeam,api=teamApi();
   const html=api?`<p>${esc(teamName())} hasn’t shared a setlist yet.${teamCanEdit()?' To share one, open it in My setlists, press ⋯ and choose Share.':' It shows here as soon as your worship leader or pastor shares one.'}</p>`
     :t&&t.signedIn?'<p>Choose which church’s setlists to show here.</p><button class="btn primary" data-no="account">Choose your church</button>'
-    :`<p>${t&&t.setlists.stale()?'Your branch code was changed. Type the new one from your worship leader or pastor.':'Your church’s setlists show here. Type the branch code from your worship leader or pastor. No sign-in needed.'}</p><button class="btn primary" data-no="code">Enter branch code</button><button class="linkbtn" data-no="signin">Sign in with an account</button>`;
+    :t&&t.asking?`<p>Waiting for a leader at ${esc(t.asking)} to approve you. The setlists show here by themselves.</p><button class="linkbtn" data-no="church">See my request</button>`
+    :`<p>${t&&t.setlists.stale()?'This device doesn’t get your church’s setlists any more. Pick your church to ask again.':'Your church’s setlists show here. Pick your church and a leader approves you. No sign-in needed.'}</p><button class="btn primary" data-no="church">Choose your church</button><button class="linkbtn" data-no="signin">I’m a worship leader or pastor</button>`;
   if(html!==noneHtml)$('#slNone').innerHTML=noneHtml=html}
 $('#slNone').addEventListener('click',e=>{const b=e.target.closest('[data-no]'),t=window.traxTeam;if(!b||!t)return;
-  if(b.dataset.no==='code')t.enterCode();else if(b.dataset.no==='signin')t.signIn();else t.open('account')});
+  if(b.dataset.no==='church')t.join();else if(b.dataset.no==='signin')t.signIn();else t.open('account')});
+$('#slAskGo').onclick=()=>window.traxTeam.open('join');
 const freeName=n=>{n=n.slice(0,60);const taken=new Set(setlists.map(x=>x.name));if(!taken.has(n))return n;let k=2;while(taken.has(`${n} (${k})`))k++;return `${n} (${k})`};
 $('#slCopy').onclick=()=>{if(T.playing){status('Stop the song first, then copy the setlist.');return}
   const {ids,trans,arrSel,pending,order,fade}=curSet,set={id:'l'+Date.now().toString(36),name:freeName(curSet.name),...structuredClone({ids,trans:trans||{},arrSel:arrSel||{},pending:pending||[],order:order||[],fade:fade||6})};
@@ -2986,7 +2995,7 @@ window.addEventListener('online',()=>{AG.miss.clear();autoGet();teamSync(true)})
 
 /* ---------- team setlists ----------
    Worship leaders, pastors and gene sign in, and the setlist menu offers "Share with the <branch> team". Everyone who
-   follows that branch, with its branch code or a login, then has it under Shared, kept up to date every few seconds while it's open.
+   follows that branch (approved by a leader, with the join link, or with a login) then has it under Shared, kept up to date every few seconds while it's open.
    Leaders, pastors and gene edit the shared setlist itself (the master). Anyone else's changes stay on their device:
    the setlist is marked "My changes" (team.own), new versions of the master wait in team.latest, and Back to master
    shows the team's version again. team.base is what the master looked like here, to tell whether anything changed. Only small data goes to the team
@@ -3263,7 +3272,7 @@ const TOUR=[
   ['#cQuant','Jump','When a section you tap starts: at the end of the current section, at the next bar, or straight away.'],
   [['#songs','#tgSet'],'Setlist','Tap a song to open it. Drag ⋮⋮ to change the order. The light shows green when a song is loaded and ready. The button beside each song sets what happens when it ends: stop, go straight on, or fade into the next.'],
   [['#openAdd','#tgSet'],'Add a song','Add stems from files, a folder or a ZIP, or pick a song from the shared track library. You choose whether to find the markers now or later.'],
-  [['#slTabs','#tgSet'],'Shared and My setlists','Shared has your church’s setlists: type your branch code once, no sign-in needed. If you change one, only your device changes. My setlists are your own, for practice.'],
+  [['#slTabs','#tgSet'],'Shared and My setlists','Shared has your church’s setlists: pick your church once and a leader approves you, no sign-in needed. If you change one, only your device changes. My setlists are your own, for practice.'],
   [['#slMenu','#tgSet'],'Setlist menu','Make, rename or delete setlists, copy a shared one to change it, share one with your church team, and save or open setlist files to share them with another computer.'],
   ['#ktBar','Key and tempo','Change the key and tempo, even while the song is playing.'],
   [['#aiOpen','#tgSet'],'Setlist helper','Suggests an order for your setlist, or builds one from your library. With a Claude API key in Settings, you can also chat with the AI helper to plan a service.'],
@@ -3275,7 +3284,8 @@ const TOUR=[
   ['#fadeBtn','Fade out','Fades the song out over the time you choose, then stops.'],
   ['.mastercol','Master volume and output','The overall volume and the audio device. Stereo or split left/right for Main and IEM is in Settings.'],
   ['#lockBtn','Sunday mode','Locks editing so nothing gets changed by accident during the service. Playing and adding songs still work.'],
-  ['#midiOpen','Settings','Your branch code and team sign-in, audio routing, test tones, voice cues, the AI helper key, the guide voice, foot pedals, MIDI and the Sunday mode PIN.'],
+  ['.acct','Sign in','Choose your church here to get its setlists. Worship leaders and pastors sign in here too, and approve people who ask to join.'],
+  ['#midiOpen','Settings','Audio routing, test tones, voice cues, the AI helper key, the guide voice, foot pedals, MIDI and the Sunday mode PIN.'],
   ['#pdChip','Foot pedal','Lights up each time you press a pedal and says what it did. Tap it to choose what each pedal does.'],
   ['#vcChip','Voice cues','Shows when the app is listening for the leader. It lights up green when it hears a cue like “Trax, chorus”.'],
   ['#helpBtn','Help','Takes this tour again any time.'],
