@@ -976,9 +976,9 @@ body.lp #sections:not(.arranging) .sec.on{background:var(--sc)}body.lp #sections
 body.lp #sections:not(.arranging) .sec :is(.sw,.k,.reps,.loopbtn){display:none}
 body.lp #sections:not(.arranging) .sec .nm{flex:1;min-width:0;display:flex;justify-content:space-between;text-transform:none;font:600 15px var(--f-display)!important}
 /* faders */
-body.lp .mixer{grid-column:1;grid-row:3/5;padding:2px 4px 2px 0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;overflow:hidden auto;min-height:0}
-body.lp .strips{display:grid;min-width:0;height:100%;gap:var(--lgy,16px) var(--lgx,24px);grid-template-columns:repeat(var(--lc,6),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
-body.lp .strips.long{height:auto;grid-auto-rows:150px}
+body.lp .mixer{grid-column:1;grid-row:3/5;padding:2px 10px 2px 0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;overflow:hidden auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+body.lp .mixer::-webkit-scrollbar{width:9px}body.lp .mixer::-webkit-scrollbar-track{background:none}body.lp .mixer::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 30%,transparent);border-radius:5px}
+body.lp .strips{display:grid;min-width:0;height:auto;gap:20px var(--lgx,22px);grid-template-columns:repeat(var(--lc,6),minmax(0,1fr));grid-auto-rows:var(--lrow,300px)}
 body.lp .strip{position:relative;width:auto;min-width:0;min-height:0;padding:0;gap:6px;border:0;border-radius:0!important;background:none!important;box-shadow:none;align-items:stretch}
 body.lp .strip .sname{display:flex;align-items:center;gap:6px;flex:none;height:19px;margin-bottom:-1px;padding:0;border:0;text-align:left;justify-content:flex-start;text-transform:none;font:600 14px/1.2 var(--f-display)!important;cursor:pointer}
 body.lp .cuestrip .sname{cursor:default}body.lp .strip .snt{flex:0 1 auto!important;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}
@@ -2782,12 +2782,14 @@ function setLevel(st,v){
   box.addEventListener('keydown',e=>{const f=e.target.closest('.vf');if(!f)return;const v=+f.dataset.v,d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02,PageUp:.1,PageDown:-.1}[e.key];
     let n=null;if(d!==undefined)n=v+d;else if(e.key==='Home')n=0;else if(e.key==='End')n=1;if(n===null)return;e.preventDefault();e.stopPropagation();setLevel(f.closest('.strip'),n)});
   /* Scrolling over a fader moves its level: a mouse-wheel notch is about 2%, like an arrow key. One scroll, with its glide, counts as a
-     single gesture until it pauses. It must start on the fader and go up or down; a sideways one scrolls the mixer and changes nothing. */
-  let g=null,natural=/Mac/.test(navigator.platform);
+     single gesture until it pauses. It must start on the fader and go up or down; a sideways one scrolls the mixer and changes nothing.
+     Right after the mixer itself was scrolled, the next scroll keeps scrolling it, even if a fader is now under the pointer. */
+  let g=null,moved=-1e9,natural=/Mac/.test(navigator.platform);
   const askNatural=()=>{const d=window.cuelineDesktop;if(d&&d.naturalScroll)d.naturalScroll().then(v=>{natural=v}).catch(()=>{})};
   askNatural();window.addEventListener('focus',askNatural);
+  $('.mixer').addEventListener('scroll',()=>{moved=performance.now()},{passive:true});
   document.addEventListener('wheel',e=>{const t=performance.now();
-    if(!g||t-g.t>180)g={f:e.target.closest&&e.target.closest('#strips .vf'),x:0,y:0,way:''};g.t=t},{capture:true,passive:true});
+    if(!g||t-g.t>180)g={f:t-moved>900&&e.target.closest&&e.target.closest('#strips .vf'),x:0,y:0,way:''};g.t=t},{capture:true,passive:true});
   box.addEventListener('wheel',e=>{
     if(!g||!g.f||drag||e.ctrlKey||e.metaKey||document.body.classList.contains('ph')||!g.f.isConnected)return;
     const px=[1,33,400][e.deltaMode]||1,dx=e.shiftKey?e.deltaX||e.deltaY:e.deltaX,dy=e.shiftKey?0:e.deltaY,first=!g.way;
@@ -3081,15 +3083,16 @@ let lpTiles=false;try{lpTiles=localStorage.getItem('cueline-tiles')==='1'}catch(
 function lpShowTiles(){document.body.classList.toggle('tiles',lpTiles);$('#lpTiles').setAttribute('aria-pressed',lpTiles)}lpShowTiles();
 $('#lpTiles').onclick=()=>{lpTiles=!lpTiles;try{localStorage.setItem('cueline-tiles',lpTiles?'1':'0')}catch(e){}lpShowTiles()};
 $('#lpEdit').onclick=()=>{if(locked()){status('Turn off Sunday mode first to edit the song.');return}$('#editBtn').click()};
-/* Faders: as many columns as it takes for every fader to be in view. Click and cues come first. Tapping a name opens its pan and output. */
+/* Faders: up to six across, the same height for every song. More than fit scroll down; a short song keeps them short. Click and cues come first.
+   Tapping a name opens its pan and output. */
 let lpStrip=-1;
-function lpGrid(){const box=$('#strips'),n=box.children.length;if(!isLp()||!n)return;const W=box.clientWidth,H=box.parentNode.clientHeight-4,gx=W>860?24:14,gy=H>560?16:12,most=Math.max(3,Math.floor((W+gx)/(84+gx)));let c=0;
-  for(const min of [150,124,108]){for(let k=Math.min(6,most);k<=most&&!c;k++){const r=Math.ceil(n/k);if((H-(r-1)*gy)/r>=min)c=k}if(c)break}
-  box.classList.toggle('long',!c);box.style.setProperty('--lc',c||Math.min(most,8));box.style.setProperty('--lgx',gx+'px');box.style.setProperty('--lgy',gy+'px')}
+function lpGrid(){const box=$('#strips');if(!isLp()||!box.children.length)return;const W=box.clientWidth,gx=W>700?32:18,c=Math.max(3,Math.min(6,Math.floor((W+gx)/(78+gx)))),w=(W+gx)/c-gx;
+  // the fader is about twice as tall as it is wide, plus 79px for its name and buttons
+  box.style.setProperty('--lc',c);box.style.setProperty('--lrow',Math.round(Math.max(190,Math.min(290,w*2.2)))+79+'px');box.style.setProperty('--lgx',gx+'px')}
 function lpMark(){const box=$('#strips'),wide=box.clientWidth;[...box.children].forEach((el,i)=>{const on=i===lpStrip;el.classList.toggle('open',on);if(on)el.classList.toggle('far',el.offsetLeft+240>wide);const nm=el.querySelector('.snt');if(nm)nm.setAttribute('aria-expanded',on)})}
 function lpStrips(song){const cues=new Set([...cueStems(song,'click'),...cueStems(song,'guide')]);[...$('#strips').children].forEach((el,i)=>{el.style.order=el.dataset.cue||cues.has(song.tracks[i])?-1:0;
     const nm=el.querySelector('.snt');if(nm&&isLp()&&!el.dataset.cue){nm.tabIndex=0;nm.setAttribute('role','button');nm.title='Pan, output and name'}});
-  if(lpStrips.song!==song){lpStrips.song=song;lpStrip=-1}lpGrid();lpMark()}
+  if(lpStrips.song!==song){lpStrips.song=song;lpStrip=-1;if(isLp())$('.mixer').scrollTop=0}lpGrid();lpMark()}
 const lpOpenStrip=e=>{if(!isLp()||e.target.closest('.ren,input'))return;const nm=e.target.closest('.strip:not(.cuestrip) .sname');if(!nm)return;const i=[...$('#strips').children].indexOf(nm.closest('.strip')),was=lpStrip;lpClose();if(was!==i){lpStrip=i;lpMark()}};
 $('#strips').addEventListener('click',lpOpenStrip);$('#strips').addEventListener('keydown',e=>{if(e.target.classList.contains('snt')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();lpOpenStrip(e)}});
 new ResizeObserver(lpGrid).observe($('.mixer'));
