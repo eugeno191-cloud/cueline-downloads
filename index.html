@@ -64,6 +64,12 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
 .live .btn.main{background:linear-gradient(135deg,#86a8ff,#6b8ff0);color:#10182e}.live .btn.main span{color:#10182e;opacity:.9}
 .badge{font:600 12px Inter,sans-serif;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .btn.off{opacity:.55;pointer-events:none}
+.fine{color:var(--muted);font-size:13.5px;line-height:1.5;margin:8px 0 0}
+.howto dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;margin:0}
+.howto dt{font:600 15px Lexend,sans-serif}
+.howto dd{margin:0;color:var(--fg);font-size:15px}
+.howto code{word-break:normal;overflow-wrap:anywhere}
+@media (max-width:560px){.howto dl{grid-template-columns:1fr;gap:2px}.howto dd{margin-bottom:10px}}
 </style>
 </head>
 <body>
@@ -71,12 +77,12 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
   <header><div class="logo"><svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="cs-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4060"/><stop offset="1" stop-color="#1A1E30"/></linearGradient><linearGradient id="cs-ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FDCC6"/><stop offset=".5" stop-color="#86A8FF"/><stop offset="1" stop-color="#FF93AB"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#cs-bg)"/><g transform="translate(512 512) scale(.86) translate(-512 -512)"><path d="M706.2 699.6A270 270 0 1 1 706.2 324.4" fill="none" stroke="url(#cs-ring)" stroke-width="72" stroke-linecap="round"/><path d="M432 660V500L512 428L592 500V660Z" fill="#fff"/><path d="M512 330V400M486 358H538" stroke="#fff" stroke-width="24" stroke-linecap="round"/><path d="M490 660V600A22 22 0 0 1 534 600V660Z" fill="#262A40"/></g></svg></div><div><div class="name">Cue <i>Church Suite</i></div><div class="tagline">Production applications for the local church</div></div></header>
 
   <h1>Free apps for church <em>production teams</em></h1>
-  <p class="lead">Everything Sunday needs from the booth: multitrack playback and lighting that work together, plus an easy way to keep track of every branch's equipment. Free for churches.</p>
+  <p class="lead">Playback, lighting, cameras and equipment tracking for the booth. Free for churches.</p>
   <nav class="apps" aria-label="Apps"><a href="#tracks">Cue Trax</a><a href="#lights">Cue Lights</a><a href="#inventory">Cue Inventory</a><a href="#live">Cue Live</a></nav>
 
   <div class="app tracks" id="tracks">
   <div class="apphead"><div class="applogo"><svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="cl-trax" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#234A4A"/><stop offset="1" stop-color="#12262B"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#cl-trax)"/><g transform="translate(500 512) scale(.86) translate(-512 -512)" fill="none" stroke-linecap="round"><path d="M706.2 699.6A270 270 0 1 1 706.2 324.4" stroke="#6FDCC6" stroke-width="72"/><g stroke="#fff" stroke-width="56"><path d="M394 460V564"/><path d="M494 370V654"/><path d="M594 440V584"/><path d="M694 408V616"/><path d="M794 474V550"/></g></g></svg></div><h2>Cue <i>Trax</i></h2></div>
-  <p class="lead">Multitrack playback for worship teams. Play stems, click and guide cues, jump between sections, change key and tempo live, and run your whole setlist, even by voice. MIDI, a setlist helper and Sunday mode built in. Free for churches.</p>
+  <p class="lead">Multitrack playback for worship teams: stems, click and guide cues, section jumps, live key and tempo changes, and voice cues.</p>
 
   <div class="dl" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
     <a class="btn main" id="dlMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/latest/download/Cue-Tracks-mac.dmg"><b>Download for Mac</b><span>Intel and Apple silicon</span></a>
@@ -84,13 +90,12 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
     <a class="btn" href="./app/#install"><b>Get it on your phone or tablet</b><span>iPhone, iPad and Android</span></a>
     <a class="btn" href="./app/"><b>Open in your browser</b><span>Chrome or Edge recommended</span></a>
   </div>
-  <p class="ver" style="margin-bottom:0"><b>Phones and tablets:</b> there’s no app store. On iPhone or iPad, open Cue Trax in Safari, tap Share, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap ⋮, then <b>Add to Home screen</b> or <b>Install app</b>.</p>
   <p class="ver" id="ver">Latest version</p>
   </div>
 
   <div class="app lights" id="lights">
   <div class="apphead"><div class="applogo"><svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="cl-lights" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A4220"/><stop offset="1" stop-color="#2B1F0F"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#cl-lights)"/><g transform="translate(500 512) scale(.86) translate(-512 -512)"><path d="M706.2 699.6A270 270 0 1 1 706.2 324.4" fill="none" stroke="#FFB547" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(522 512) scale(4.2) translate(-50 -51.5)"><path d="M40 66C40 58 28 54 28 40A22 22 0 1 1 72 40C72 54 60 58 60 66Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/><path d="M40 75H60M44 84H56" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/></g></g></svg></div><h2>Cue <i>Lights</i></h2><span class="badge">New</span></div>
-  <p class="lead">Lighting made for volunteers. DMX and Bluetooth LED lights, looks for every part of the service, lights that react to the music, and lights that follow Cue Trax from another computer.</p>
+  <p class="lead">Lighting made for volunteers: DMX and Bluetooth LED lights, looks for each part of the service, and lights that follow the music or Cue Trax.</p>
   <div class="dl">
     <a class="btn main" id="clMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-lights/Cue-Lights-mac.dmg"><b>Download for Mac</b><span>Intel and Apple silicon</span></a>
     <a class="btn" id="clWin" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-lights/Cue-Lights-windows-setup.exe"><b>Download for Windows</b><span>Windows 10 and 11</span></a>
@@ -100,55 +105,37 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
 
   <div class="app inventory" id="inventory">
   <div class="apphead"><div class="applogo"><svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="cl-inv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A3145"/><stop offset="1" stop-color="#2A1520"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#cl-inv)"/><g transform="translate(486 512) scale(.86) translate(-512 -512)"><path d="M706.2 699.6A270 270 0 1 1 706.2 324.4" fill="none" stroke="#FF93AB" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(492 530) rotate(-17) scale(.96)"><mask id="cl-gh" maskUnits="userSpaceOnUse" x="-400" y="-400" width="1000" height="800"><rect x="-400" y="-400" width="1000" height="800" fill="#fff"/><circle cx="50" cy="0" r="33" fill="#000"/><path d="M-84 -38V38" fill="none" stroke="#000" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#cl-gh)"><path d="M-168 0C-168 -68 -122 -106 -68 -106C-14 -106 -4 -66 32 -66C58 -66 64 -82 92 -82C130 -82 142 -42 142 0C142 42 130 82 92 82C64 82 58 66 32 66C-4 66 -14 106 -68 106C-122 106 -168 68 -168 0Z" fill="#FFFFFF"/></g><rect x="130" y="-18" width="190" height="36" fill="#FFFFFF"/><rect x="296" y="-34" width="96" height="68" rx="18" fill="#FFFFFF"/></g></g></svg></div><h2>Cue <i>Inventory</i></h2><span class="badge">Web app</span></div>
-  <p class="lead">Equipment tracking for every branch. List your branch's gear with photos, see how long you've had it, request new or replacement equipment, and follow each request until it arrives. Works on phones, tablets and computers, and installs like an app with its own icon. No app store needed.</p>
+  <p class="lead">Equipment tracking for every branch: list gear with photos, request new or replacement equipment, and follow each request until it arrives.</p>
   <div class="dl">
-    <a class="btn main" href="https://cue-inventory.netlify.app" target="_blank" rel="noopener"><b>Open Cue Inventory</b><span>Sign in with your branch account</span></a>
-    <a class="btn" href="https://cue-inventory.netlify.app/" target="_blank" rel="noopener"><b>Download the app</b><span>iPhone, iPad, Android, Mac and Windows</span></a>
+    <a class="btn main" href="https://cue-inventory.netlify.app" target="_blank" rel="noopener"><b>Open Cue Inventory</b><span>Works on any phone, tablet or computer</span></a>
   </div>
-  <p class="ver">To install: open Cue Inventory and tap <b>Install app</b>. On iPhone or iPad, tap Share, then <b>Add to Home Screen</b>. First time? Ask your admin for your branch code.</p>
+  <p class="ver">First time? Ask your admin for your branch code.</p>
   </div>
 
   <div class="app live" id="live">
   <div class="apphead"><div class="applogo"><svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="cl-live" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F3F70"/><stop offset="1" stop-color="#151D36"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#cl-live)"/><g transform="translate(530 512) scale(.86) translate(-512 -512)"><path d="M706.2 699.6A270 270 0 1 1 706.2 324.4" fill="none" stroke="#86A8FF" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(508 530)"><mask id="cl-bd" maskUnits="userSpaceOnUse" x="-400" y="-400" width="1000" height="800"><rect x="-400" y="-400" width="1000" height="800" fill="#fff"/><path d="M-98 2H-22" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 2H98" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M-98 46H98" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M-98 90H-22" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 90H98" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="cl-st" maskUnits="userSpaceOnUse" x="-400" y="-400" width="1000" height="800"><rect x="-400" y="-400" width="1000" height="800" fill="#fff"/><path d="M26 4L58 -60H90L58 4Z" fill="#000"/><path d="M102 4L134 -60H166L134 4Z" fill="#000"/><path d="M178 4L210 -60H242L210 4Z" fill="#000"/></mask><rect x="-138" y="-40" width="276" height="172" rx="22" fill="#FFFFFF" mask="url(#cl-bd)"/><g transform="translate(-136 -38) rotate(-18)"><g mask="url(#cl-st)"><rect x="0" y="-54" width="276" height="54" rx="12" fill="#FFFFFF"/></g></g></g></g></svg></div><h2>Cue <i>Live</i></h2><span class="badge">New</span></div>
-  <p class="lead">Run a Blackmagic ATEM switcher and PTZ cameras from one screen made for volunteers. Works with an Elgato Stream Deck, with audio faders and meters and FreeShow bumper videos built in.</p>
+  <p class="lead">Run a Blackmagic ATEM switcher and PTZ cameras from one simple screen, with Stream Deck support and built-in audio faders.</p>
   <div class="dl">
     <a class="btn main" id="cvMac" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-live/Cue-Live-mac.zip"><b>Download for Mac</b><span>Intel and Apple silicon, macOS 14 or newer</span></a>
-    <a class="btn" id="cvMac12" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-live-macos12/Cue-Live-mac-macOS12.zip"><b>Download for older Macs</b><span>Test version for macOS 12 and 13, Intel and Apple silicon</span></a>
+    <a class="btn" id="cvMac12" href="https://github.com/eugeno191-cloud/cueline-downloads/releases/download/cue-live-macos12/Cue-Live-mac-macOS12.zip"><b>Download for older Macs</b><span>macOS 12 and 13, Intel and Apple silicon</span></a>
   </div>
-  <p>Can't update to macOS 14? Use the version for older Macs. It hasn't been tried on macOS 12 or 13 yet, so test it before a service. Tracking follows people by position only, and Follow by name isn't available. On macOS 12, NDI pictures need an older version of NDI Tools. Not sure which macOS you have? Choose Apple menu &gt; About This Mac.</p>
-  <p class="ver"><span id="cvVer">Latest version</span><br>A modified version of <a href="https://github.com/Churchfront/churchfront-video">Churchfront Video</a> (Apache 2.0). Not affiliated with, supported by or endorsed by Churchfront LLC. <a href="https://github.com/eugeno191-cloud/churchfront-video/tree/cue-live">Source code</a>.</p>
-  </div>
-
-  <div class="cols">
-    <section>
-      <h2>Installing on a Mac</h2>
-      <ol>
-        <li>Open the downloaded file and drag the app into Applications.</li>
-        <li>Open it. macOS says it can't check the app.</li>
-        <li>Go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</li>
-      </ol>
-      <p>If it says the app is damaged, run this once in Terminal:<br><code>xattr -dr com.apple.quarantine "/Applications/Cue Trax.app"</code><br>For Cue Lights, use <code>"/Applications/Cue Lights.app"</code>, and for Cue Live, <code>"/Applications/Cue Live.app"</code>.</p>
-    </section>
-    <section>
-      <h2>Installing on Windows</h2>
-      <ol>
-        <li>Run the downloaded installer.</li>
-        <li>If Windows protected your PC appears, click <b>More info</b> → <b>Run anyway</b>.</li>
-        <li>Follow the steps and open the app from the Start menu.</li>
-      </ol>
-      <p>The warning appears because the app isn't sold through a store.</p>
-    </section>
+  <p class="ver" style="margin-bottom:0"><span id="cvVer">Latest version</span></p>
+  <p class="fine">A modified version of <a href="https://github.com/Churchfront/churchfront-video">Churchfront Video</a> (Apache 2.0). Not affiliated with, supported by or endorsed by Churchfront LLC. <a href="https://github.com/eugeno191-cloud/churchfront-video/tree/cue-live">Source code</a>.</p>
   </div>
 
-  <section style="margin-top:16px" id="libSec">
-    <h2>Shared track library</h2>
-    <p>Backing tracks and stems shared between our churches. Download a song's folder or zip, then add it in Cue Trax with <b>Add song</b>.</p>
-    <p><a id="libLink" href="#" target="_blank" rel="noopener">Open the track library</a></p>
+  <section class="howto" id="install">
+    <h2>How to install</h2>
+    <dl>
+      <dt>Mac</dt><dd>Drag the app into Applications and open it. If macOS blocks it, go to System Settings › Privacy &amp; Security › <b>Open Anyway</b>. If it says the app is damaged, run <code>xattr -dr com.apple.quarantine "/Applications/Cue Trax.app"</code> in Terminal (use the app's own name).</dd>
+      <dt>Windows</dt><dd>Run the installer. At “Windows protected your PC”, click <b>More info</b> › <b>Run anyway</b>. (It appears because the apps aren't sold through a store.)</dd>
+      <dt>Phone or tablet</dt><dd>For Cue Trax and Cue Inventory. iPhone or iPad: open in Safari, tap Share › <b>Add to Home Screen</b>. Android: open in Chrome, tap ⋮ › <b>Install app</b>.</dd>
+    </dl>
   </section>
 
-  <section>
-    <h2>Your music</h2>
-    <p>Cue Trax doesn't include songs. Use recordings and stems your church has the rights to, for example through your CCLI license or with the owner's permission.</p>
+  <section id="libSec">
+    <h2>Shared track library</h2>
+    <p>Backing tracks and stems shared between our churches. Download a song's folder or zip, then use <b>Add song</b> in Cue Trax. <a id="libLink" href="#" target="_blank" rel="noopener">Open the track library</a></p>
+    <p class="fine">Cue Trax doesn't include songs. Only use music your church has the rights to, such as through CCLI or with the owner's permission.</p>
   </section>
 
   <section id="notesSec" hidden>
@@ -158,8 +145,7 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 40px}
 
   <section>
     <h2>License and help</h2>
-    <p>Cue Trax, Cue Lights and Cue Inventory are free for churches and ministries to use and share. Not for resale. <a href="./LICENSE.txt">Read the license</a>.</p>
-    <p>Found a problem or have an idea? <a href="https://github.com/eugeno191-cloud/cueline-downloads/issues">Tell us here</a>. All earlier versions are on the <a href="https://github.com/eugeno191-cloud/cueline-downloads/releases">releases page</a>.</p>
+    <p>Free for churches and ministries to use and share, not for resale (<a href="./LICENSE.txt">license</a>). Problem or idea? <a href="https://github.com/eugeno191-cloud/cueline-downloads/issues">Tell us here</a>. Earlier versions are on the <a href="https://github.com/eugeno191-cloud/cueline-downloads/releases">releases page</a>.</p>
   </section>
 
   <footer>Cue Church Suite · Cue Trax: Electron, Signalsmith Stretch (MIT), guide voice Kokoro, voice cues Vosk (Apache 2.0) · Cue Lights: Tauri, fixtures from Open Fixture Library (MIT) and QLC+ (Apache 2.0)</footer>
