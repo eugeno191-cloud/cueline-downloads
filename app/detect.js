@@ -41,37 +41,50 @@ function LISTENER(){
     let bpm=best.bpm;if(bpm>170)bpm/=2;if(bpm<56)bpm*=2;
     /* A beat counted in threes against twos (Praise at 127 heard as 84.67) lands on real hits too, so it scores well.
        The tell: nothing at all happens halfway between its beats, or the tempo 3/2 as fast fits better. */
-    const b1=bestPhase(o,60*fps/bpm,64),b3=bestPhase(o,40*fps/bpm,64),b2=bestPhase(o,90*fps/bpm,64);let three=false,four=false;
+    const b1=bestPhase(o,60*fps/bpm,64),b3=bestPhase(o,40*fps/bpm,64),b2=bestPhase(o,90*fps/bpm,64);
     if(b3.s>1.1*b1.s)bpm*=1.5;
-    else if(comb(o,60*fps/bpm,b1.ph+30*fps/bpm)<.05*b1.s&&b3.s>.65*b1.s){four=true;bpm*=bpm*.75>=56?.75:1.5} // these are 6/8 and 12/8 songs: twos and fours, not threes
-    else if(b2.s>1.3*b1.s)three=true; // the strong hits are half a 3-beat bar apart
+    else if(comb(o,60*fps/bpm,b1.ph+30*fps/bpm)<.05*b1.s&&b3.s>.65*b1.s)bpm*=bpm*.75>=56?.75:1.5;
     if(bpm>175)bpm/=2;
     /* Most tracks were made at a whole number, but not all: 69.05 taken as 69 puts the last marker well off the beat.
        So the whole number is used only when it fits the entire song as well as the measured tempo does. */
     const whole=Math.round(bpm),fit=b=>bestPhase(o,60*fps/b,96).s;
     bpm=Math.abs(bpm-whole)<.3&&fit(whole)>.93*fit(bpm)?whole:Math.round(bpm*100)/100;
-    const P=60*fps/bpm;let ph=bestPhase(o,P,96).ph;
+    /* How many beats until the song repeats itself says what it is counted in. A song in four is as much like itself 4 and
+       8 beats later as it gets; one in three is at 3 and 6. In 6/8 half of those three fits better than one or two beats do, which it never does in 3/4.
+       A song that only comes round after 8 beats is being counted twice too fast (Nara at 158 is really 79). */
+    const A=[repeats(o),repeats(low)],r=k=>(A[0](60*fps/bpm*k)+A[1](60*fps/bpm*k))/2;let beats=4;
+    if(r(3)+r(6)-r(4)-r(8)>.2){beats=3;if(r(1.5)>Math.max(r(1),r(2))&&2*bpm<=240){beats=6;bpm*=2}}
+    else if(bpm>150||bpm>=130&&r(8)-r(4)>.18)bpm/=2;
+    const P=60*fps/bpm;if(beats===6)return{bpm,P,beats,ph:bestPhase(o,P,48).ph};
+    let ph=bestPhase(o,P,96).ph;
     /* Syncopated songs hit almost as hard between the beats as on them. The kick and bass tell which is which. */
     const h=(ph+P/2)%P;if(comb(o,P,h)>.7*comb(o,P,ph)&&comb(low,P,h)>1.15*comb(low,P,ph))ph=h;
-    return{bpm,P,ph,three,four}}
+    return{bpm,P,ph,beats}}
+  function repeats(a){ // how much the song is like itself this many frames later, from 0 to 1
+    const n=a.length,o=new Float32Array(n);let m=0,q=0;for(let i=2;i<n-2;i++)o[i]=(a[i-2]+2*a[i-1]+3*a[i]+2*a[i+1]+a[i+2])/9;
+    for(const v of o)m+=v/n;for(const v of o)q+=(v-m)**2/n;
+    return L=>{let s=0,c=0;for(let i=0;i+L<n-1;i++){s+=(o[i]-m)*(at(o,i+L)-m);c++}return c>L?s/c/(q||1):0}}
   const z=a=>{const m=a.reduce((x,y)=>x+y,0)/(a.length||1),sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length||1))||1;return a.map(v=>(v-m)/sd)};
   const capped=a=>{const s=[...a].sort((x,y)=>x-y),t=s[Math.floor(.98*(s.length-1))]||0;return a.map(v=>Math.min(v,t))};
-  function meterAndDownbeat(o,low,P,ph,fps,lag,sp,{three,four},start){
-    // start: where the recording begins, in beats after the first one heard. Most tracks are cut to begin on a bar line, so a close call goes to that beat.
+  function downbeat(o,low,P,ph,M,fps,lag,sp,starts){
+    // starts: [beat, weight]: where the recording and its first sound begin, in beats after the first one heard. Most tracks are cut to begin on a bar line, so a close call goes to that beat.
     // per beat: kick/bass weight, how much the harmony changes (chords usually change on beat 1), and where whole sections turn
     const lowA=[],C=[],E=[];
     for(let t=ph;t<o.length-1;t+=P){let m=0;for(let d=-3;d<=3;d++)m=Math.max(m,at(low,Math.round(t)+d));lowA.push(m);
       const a=Math.max(0,Math.min(sp.n-1,Math.round((t/fps+lag)*sp.fps))),b=Math.max(a+1,Math.min(sp.n,Math.round(((t+P)/fps+lag)*sp.fps)));
       const c=new Float64Array(12),e=new Float64Array(16);for(let f=a;f<b;f++){for(let i=0;i<12;i++)c[i]+=sp.chroma[f*12+i]/(b-a);for(let i=0;i<16;i++)e[i]+=sp.bands[f*16+i]/(b-a)}C.push(c);E.push(e.map(v=>10*Math.log10(v+1e-3)))}
-    const n=C.length;if(n<16)return{beats:4,d:0};
+    const n=C.length;if(n<16)return{d:0,c:0};
     const centre=(M,k,flat)=>{for(let i=0;i<k;i++){let m=0;for(const r of M)m+=r[i]/n;let s=0;for(const r of M)s+=(r[i]-m)**2/n;s=flat?1:Math.sqrt(s)+3;for(const r of M)r[i]=(r[i]-m)/s}};
     centre(C,12,true);centre(E,16,false);
     const sum=(M,a,b)=>{const r=new Float64Array(M[0].length);for(let i=a;i<b;i++)for(let k=0;k<r.length;k++)r[k]+=M[i][k]/(b-a);return r};
     const change=(M,w,angle)=>M.map((_,k)=>{if(k<w||k+w>n)return 0;const a=sum(M,k-w,k),b=sum(M,k,k+w);let ab=0,aa=0,bb=0,d=0;
       for(let i=0;i<a.length;i++){ab+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];d+=(a[i]-b[i])**2}return angle?1-ab/(Math.sqrt(aa*bb)+1e-9):Math.sqrt(d)});
-    const zc=z(capped(change(C,2,true))),zl=z(capped(lowA)),zs=z(change(C,8,true).map(v=>v*v)),ze=z(change(E,8,false).map(v=>v**3)),res={};
-    for(const M of[3,4]){let best={c:-1e9,d:0};const top=Math.abs(start-Math.round(start))<.12?((Math.round(start)%M)+M)%M:-1;for(let d=0;d<M;d++){let s=0,q=0,c=0;for(let k=d;k<n;k+=M){s+=zc[k]+.6*zl[k];q+=.3*zs[k]+.3*ze[k];c++}const all=(s+q)/c+(d===top?.3:0);if(all>best.c)best={c:all,d,base:s/c}}res[M]=best}
-    const M=three||(!four&&res[3].base>res[4].base+.15)?3:4;return{beats:M,d:res[M].d}}
+    const w=M===6?3:2,zc=z(capped(change(C,w,true))),zl=z(capped(lowA)),zs=z(change(C,2*M,true).map(v=>v*v)),ze=z(change(E,2*M,false).map(v=>v**3));let best={c:-1e9,d:0};
+    // chords often go round in two bars, with the biggest change at the start of every other one
+    for(let d=0;d<M;d++){let s=0,c=0;const two=[0,0];for(let k=d;k<n;k+=M){s+=zc[k]+.6*zl[k]+.3*zs[k]+.3*ze[k];two[c%2]+=zc[k];c++}
+      let all=s/c+.3*Math.abs(two[0]-two[1])/c;for(const[b,v]of starts){const near=Math.round(b);if(Math.abs(b-near)<.12&&((near%M)+M)%M===d)all+=v}
+      if(all>best.c)best={c:all,d}}
+    return best}
   function spectrum(x,sr,want){ // chords (12 notes) and tone colour (16 half-octave bands), about ten times a second
     const N=4096,H=1024,n=Math.max(0,Math.floor((x.length-N)/H)),win=hann(N),re=new Float64Array(N),im=new Float64Array(N),pcs=[],bd=[];
     const chroma=want.chroma?new Float32Array(n*12):null,bands=want.bands?new Float32Array(n*16):null;
@@ -79,18 +92,32 @@ function LISTENER(){
     for(let f=0;f<n;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(re,im);
       for(let k=1;k<N/2;k++){const p=re[k]*re[k]+im[k]*im[k];if(chroma&&pcs[k]>=0)chroma[f*12+pcs[k]]+=Math.sqrt(Math.sqrt(p));if(bands)bands[f*16+bd[k]]+=p}}
     return{chroma,bands,n,fps:sr/H,lag:(N/2)/sr}}
-  function key(ch,n){
-    const chroma=new Float64Array(12);for(let f=0;f<n;f++)for(let i=0;i<12;i++)chroma[i]+=ch[f*12+i];
-    const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
-    const corr=(prof,r)=>{const a=[],b=[];for(let i=0;i<12;i++){a.push(chroma[i]);b.push(prof[((i-r)%12+12)%12])}
-      const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let s=0,da=0,db=0;for(let i=0;i<12;i++){s+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return s/Math.sqrt(da*db||1)};
-    const all=[];for(let r=0;r<12;r++){all.push({pc:r,minor:false,c:corr(MAJ,r)+.02});all.push({pc:r,minor:true,c:corr(MIN,r)})}
-    all.sort((a,b)=>b.c-a.c);return{...all[0],sure:all[0].c-all[1].c>.04}}
+  /* The notes of the song, for finding its key. Only the peaks of a long, sharp spectrum count, each at its exact pitch: neighbouring
+     low notes ran into each other before, and the blur alone could move a song a fifth up (Nara, in F#, was heard as Db). */
+  function notes(x,sr){
+    const N=8192,H=4096,n=Math.max(0,Math.floor((x.length-N)/H)),win=hann(N),re=new Float64Array(N),im=new Float64Array(N),mag=new Float64Array(N/2),all=[];let c=0,s=0;
+    for(let f=0;f<n;f++){for(let i=0;i<N;i++){re[i]=x[f*H+i]*win[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++)mag[k]=Math.sqrt(re[k]*re[k]+im[k]*im[k]);
+      const pk=[];let top=0;for(let k=Math.ceil(55*N/sr);k<1760*N/sr;k++)if(mag[k]>.02&&mag[k]>mag[k-1]&&mag[k]>=mag[k+1]){
+        const a=Math.log(mag[k-1]+1e-9),b=Math.log(mag[k]),d=Math.log(mag[k+1]+1e-9),hz=(k+.5*(a-d)/(a-2*b+d))*sr/N,t=12*Math.log2(hz/440);pk.push([t,mag[k]]);top=Math.max(top,mag[k]);
+        if(hz>150){c+=Math.sqrt(mag[k])*Math.cos(2*Math.PI*t);s+=Math.sqrt(mag[k])*Math.sin(2*Math.PI*t)}}
+      all.push([pk,top])}
+    const tune=Math.atan2(s,c)/(2*Math.PI),out=new Float64Array(12); // recordings aren't always at 440
+    for(const[pk,top]of all){const v=new Float64Array(12);for(const[t,a]of pk){if(a<top*.02)continue;const r=Math.round(t-tune),d=t-tune-r;v[((r+9)%12+12)%12]+=a*Math.exp(-12.5*d*d)}
+      const l=Math.sqrt(v.reduce((p,q)=>p+q*q,0))||1;for(let i=0;i<12;i++)out[i]+=v[i]/l}
+    return out}
+  function key(notes){ // the key whose scale, and above all whose 1, 3 and 5, fits the notes best
+    const MAJ=[1.6,0,1,0,1.2,1,0,1.25,0,1,0,1],MIN=[1.6,0,1,1.2,0,1,0,1.25,1,0,1,.15];
+    const corr=(prof,r)=>{const b=[];for(let i=0;i<12;i++)b.push(prof[((i-r)%12+12)%12]);
+      const ma=notes.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let s=0,da=0,db=0;for(let i=0;i<12;i++){s+=(notes[i]-ma)*(b[i]-mb);da+=(notes[i]-ma)**2;db+=(b[i]-mb)**2}return s/Math.sqrt(da*db||1)};
+    const all=[];for(let r=0;r<12;r++){all.push({pc:r,minor:false,c:corr(MAJ,r)+.05});all.push({pc:r,minor:true,c:corr(MIN,r)})}
+    all.sort((a,b)=>b.c-a.c);return{...all[0],sure:all[0].c>.75&&all[0].c-all[1].c>.04}}
   onmessage=e=>{const{mix,ton,sr}=e.data;
     try{const same=ton===mix,sp=spectrum(mix,sr,{bands:true,chroma:same});if(!same)sp.chroma=spectrum(ton,sr,{chroma:true}).chroma;
-      const on=onsets(mix,sr),t=tempo(on.flux,on.low,on.fps),md=meterAndDownbeat(on.flux,on.low,t.P,t.ph,on.fps,on.lag-sp.lag,sp,t,-(t.ph/on.fps+on.lag)/(60/t.bpm)),k=key(sp.chroma,sp.n);
-      const per=60/t.bpm,down=(t.ph/on.fps)+on.lag+md.d*per,bar=md.beats*per;
-      postMessage({ok:true,bpm:t.bpm,beats:md.beats,offset:bar-((down%bar)+bar)%bar<.06?0:((down%bar)+bar)%bar,pc:k.pc,minor:k.minor,keySure:k.sure,chroma:sp.chroma,bands:sp.bands,chFps:sp.fps,chLag:sp.lag},[sp.chroma.buffer,sp.bands.buffer])}
+      const on=onsets(mix,sr),t=tempo(on.flux,on.low,on.fps),per=60/t.bpm,k=key(notes(ton,sr));let top=0;for(const v of mix)top=Math.max(top,Math.abs(v));
+      const first=Math.max(0,mix.findIndex(v=>Math.abs(v)>top*.03))/sr;// when the first sound is heard
+      const t0=t.ph/on.fps+on.lag,md=downbeat(on.flux,on.low,t.P,t.ph,t.beats,on.fps,on.lag-sp.lag,sp,[[-t0/per,.3],[(first-t0)/per,.2]]);
+      const down=t0+md.d*per,bar=t.beats*per;
+      postMessage({ok:true,bpm:t.bpm,beats:t.beats,offset:bar-((down%bar)+bar)%bar<.035?0:((down%bar)+bar)%bar,pc:k.pc,minor:k.minor,keySure:k.sure,chroma:sp.chroma,bands:sp.bands,chFps:sp.fps,chLag:sp.lag},[sp.chroma.buffer,sp.bands.buffer])}
     catch(err){postMessage({ok:false,error:String(err)})}};
 }
 
@@ -116,7 +143,7 @@ function split(bars){
     chords=change((a,i,b)=>1-cos(mean(Hm,a,i),mean(Hm,i,b)),4),repeats=change((a,i,b)=>dist(mean(rep,a,i),mean(rep,i,b)),4);
   const turn=sound.map((v,i)=>v+.6*hit[i]+.5*chords[i]+.8*repeats[i]-1);
   // how natural a section of this many bars is
-  const len=L=>L<4?-2.5:L===4?-.2:L===8?1:L===16?.9:L===12?.4:L===6||L===10?-.7:L>16?-.12*(L-16)-(L%4?.8:0):L%2?-1.6:-.7;
+  const len=L=>L<4?-2.5:L===4?-.2:L===8?1:L===16?.9:L===12?.4:L===6||L===10?-.7:L>16?-.25*(L-16)-(L%4?.8:0):L%2?-1.6:-.7;
   // the best set of cuts for the whole song at once
   const best=new Float64Array(n+1).fill(-1e9),from=new Int32Array(n+1);best[0]=0;
   for(let e=2;e<=n;e++)for(let s=Math.max(0,e-40);s<e-1;s++){const l=len(e-s),v=best[s]+(e===n?Math.max(-.7,l):s===0?Math.max(-.8,l):l)+(e<n?turn[e]:0);if(v>best[e]){best[e]=v;from[e]=s}}

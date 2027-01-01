@@ -2441,7 +2441,7 @@ $('#sdApply').onclick=()=>{applySongDetails();$('#sdMsg').textContent=''};
 $('#sdSave').onclick=()=>{if(applySongDetails()){closeSongDlg();status('Song details saved. Edit them any time with ✎ in the setlist or “Song details & timing…”.')}};
 $('#sdMatch').onclick=async()=>{const s=songs[cur];if(!s||!s.ready)return;const m=$('#sdMsg');m.textContent='Listening for the tempo…';
   try{const r=await analyzeStems(s.tracks);$('#sdBpm').value=r.bpm;$('#sdOff').value=r.offset.toFixed(2);$('#sdSig').value=String(r.beats);
-    m.textContent=`The track is ${r.bpm} BPM in ${r.beats===3?'3/4':'4/4'}, bar 1 at ${r.offset.toFixed(2)} s. Press Apply to use it.`}
+    m.textContent=`The track is ${r.bpm} BPM in ${sig(r.beats)}, bar 1 at ${r.offset.toFixed(2)} s. Press Apply to use it.`}
   catch(e){m.textContent='The tempo couldn’t be detected for this song. Use Tap tempo instead.'}};
 let taps=[];
 $('#sdTap').onclick=()=>{const t=performance.now()/1000;taps=taps.filter(x=>t-x<2.5&&t-x>=0);
@@ -4341,7 +4341,7 @@ function stemNames(files){const base=files.map(f=>f.name.replace(/\.[^.]+$/,''))
   const pre=wordPrefix(base),suf=wordSuffix(base);
   return base.map(b=>{let m=b.slice(pre.length,b.length-suf.length).replace(/^[\s_\-–.(\[]+|[\s_\-–.)\]]+$/g,'').replace(/_/g,' ');
     if(!m)return b;if(m.replace(/[^A-Za-z]/g,'').length>3&&m===m.toUpperCase())m=m[0]+m.slice(1).toLowerCase();return m})}
-function detectText(r){return `Detected ${r.bpm} BPM · ${r.key.endsWith('m')?r.key.slice(0,-1)+' minor':r.key+' major'}${r.keySure?'':' (not sure)'} · ${r.beats===3?'3/4':'4/4'} · bar 1 at ${r.offset.toFixed(2)} s.${r.guide&&CueDetect.fromGuide(r.guide,r.bpm,r.beats,r.offset,1e5).length?' Section names come from the guide track.':''}`}
+function detectText(r){return `Detected ${r.bpm} BPM · ${r.key.endsWith('m')?r.key.slice(0,-1)+' minor':r.key+' major'}${r.keySure?'':' (not sure)'} · ${sig(r.beats)} · bar 1 at ${r.offset.toFixed(2)} s.${r.guide&&CueDetect.fromGuide(r.guide,r.bpm,r.beats,r.offset,1e5).length?' Section names come from the guide track.':''}`}
 $('#fAdd').onclick=async()=>{
   const msg=$('#fMsg');
   if(!pendingImport){msg.textContent='Choose the stems first: audio files, a folder or a ZIP.';return}
